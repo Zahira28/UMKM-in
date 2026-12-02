@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "canvas": {
+    "width": 1024,
+    "height": 1024
+  },
+  "product": {
+    "width": 976,
+    "height": 707,
+    "rotation": 11.58,
+    "scale": 0.832342,
+    "x": 523.237,
+    "y": 551.931,
+    "brightness": 1.0,
+    "contrast": 1.0,
+    "saturation": 1.0
+  },
+  "background": {
+    "theme": "beige",
+    "color": [
+      231,
+      218,
+      199
+    ],
+    "light_direction": "left"
+  },
+  "shadow": {
+    "enabled": true,
+    "opacity": 0.55,
+    "blur": 20,
+    "offset_x": 12,
+    "offset_y": 8,
+    "scale_x": 0.95,
+    "scale_y": 0.12,
+    "color": "#1e1814"
+  },
+  "metadata": {
+    "model": "isnet-general-use",
+    "segmentation_time_s": 10.391,
+    "processing_time_s": 10.632
+  }
+}
