@@ -1,0 +1,11 @@
+.git
+.venv
+storage
+tests
+examples
+__pycache__
+*.pyc
+.pytest_cache
+.env
+*.md
+benchmark_api.py
