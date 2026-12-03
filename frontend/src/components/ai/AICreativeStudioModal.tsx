@@ -97,8 +97,8 @@ export default function AICreativeStudioModal({ isOpen, onClose, file, previewUr
           </div>
           <p className="text-xs text-muted">
             {result
-              ? `Selesai dalam ${formatNumber(result.data.processing_time_s, 1)} detik. Sisa kredit AI ${formatNumber(result.data.remaining_ai_credits)}.`
-              : 'Foto asli'}
+              ? `Selesai dalam ${formatNumber(result.data.processing_time_s, 1)} detik. Sisa kredit AI ${formatNumber(result.data.remaining_ai_credits)}. Kurang pas? Tutup saja, foto asli tetap dipakai.`
+              : 'Tips: pastikan seluruh produk dan wadahnya masuk foto, beri sedikit ruang di sekelilingnya, dan pakai latar yang warnanya beda dari wadah.'}
           </p>
         </div>
 
