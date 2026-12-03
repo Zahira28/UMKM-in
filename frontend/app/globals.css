@@ -1,7 +1,22 @@
 @import "tailwindcss";
 
-
 @theme {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  /* Satu warna merek; selebihnya netral hangat. */
+  --color-brand: #0d6e42;
+  --color-brand-hover: #0a5a36;
+  --color-brand-soft: #e9f2ec;
+  --color-canvas: #f7f7f4;
+  --color-line: #e7e7e2;
+  --color-ink: #1b1d19;
+  --color-muted: #6b6e66;
+
+  /* Motion: lihat bagian Motion di README frontend. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
   --animate-shimmer: shimmer 1.6s linear infinite;
   @keyframes shimmer {
     from { background-position: 200% 0; }
@@ -9,18 +24,66 @@
   }
 }
 
+body {
+  color: var(--color-ink);
+  background: var(--color-canvas);
+  -webkit-font-smoothing: antialiased;
+}
+
 /* Skeleton berkilau (shimmer), bukan berdenyut. */
 .skeleton {
-  background-color: #eceee9;
-  background-image: linear-gradient(90deg, transparent, #f7f8f5, transparent);
+  background-color: #ecece7;
+  background-image: linear-gradient(90deg, transparent, #f6f6f2, transparent);
   background-size: 200% 100%;
   background-repeat: no-repeat;
   animation: var(--animate-shimmer);
 }
 
+/* Gerakan berkurang: fade dan perubahan warna tetap, gerak dan skala hilang. */
 @media (prefers-reduced-motion: reduce) {
   .skeleton { animation: none; }
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    transition-property: opacity, color, background-color, border-color !important;
+  }
 }
 
-button:not(:disabled), [role='button'], a[href] { cursor: pointer; }
-button:disabled { cursor: not-allowed; }
+/* Lapisan modal: latar memudar, panel naik sedikit dari tengah. */
+.overlay-enter {
+  transition: opacity 200ms var(--ease-out);
+  @starting-style { opacity: 0; }
+}
+.dialog-enter {
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+  @starting-style { opacity: 0; transform: translateY(8px) scale(0.97); }
+}
+/* Konten yang baru dimuat: fade + naik 8 px. Konten yang sudah ada tampil langsung. */
+.content-enter {
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+  @starting-style { opacity: 0; transform: translateY(8px); }
+}
+/* Menu tumbuh dari pemicunya (kanan atas). */
+.menu-enter {
+  transform-origin: top right;
+  transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
+  @starting-style { opacity: 0; transform: scale(0.96); }
+}
+/* Angka yang berubah (suka, komentar) muncul sekali dengan pop kecil. */
+@keyframes count-pop { from { transform: scale(0.9); } to { transform: scale(1); } }
+.count-pop { display: inline-block; animation: count-pop 200ms var(--ease-out); }
+
+
+button:not(:disabled), [role='button'], a[href], select:not(:disabled), label[for] { cursor: pointer; }
+button:disabled, select:disabled { cursor: not-allowed; }
+
+:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+/* Field punya cincin fokus sendiri (border + ring), jadi tanpa outline ganda. */
+input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; }
+
+/* Ponsel: modal menjadi bottom sheet yang naik dari bawah. */
+@media (max-width: 767px) {
+  .dialog-enter {
+    transition: opacity 300ms var(--ease-drawer), transform 300ms var(--ease-drawer);
+    @starting-style { opacity: 0.6; transform: translateY(40%); }
+  }
+}

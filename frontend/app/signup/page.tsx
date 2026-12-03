@@ -32,7 +32,7 @@ export default function SignupPage() {
 
   return (
     <AuthShell title="Buat akun baru" subtitle="Mulai bagikan dan temukan produk UMKM favoritmu.">
-      <form onSubmit={onSubmit} noValidate className="space-y-3.5">
+      <form onSubmit={onSubmit} noValidate className="space-y-4">
         <TextField id="fullName" label="Nama lengkap" autoComplete="name" placeholder="Nama lengkapmu" error={errors.fullName?.message} {...form.register('fullName')} />
         <TextField id="email" type="email" label="Email" autoComplete="email" placeholder="nama@email.com" error={errors.email?.message} {...form.register('email')} />
         <TextField
@@ -59,11 +59,11 @@ export default function SignupPage() {
         </SubmitButton>
       </form>
 
-      <GoogleSignInButton text="signup_with" onSuccess={() => router.replace('/onboarding')} />
+      <GoogleSignInButton text="signup_with" onSuccess={(user) => router.replace(user.phoneNumber && user.city ? '/' : '/onboarding')} />
 
-      <p className="text-center text-xs text-gray-600 pt-1">
+      <p className="text-center text-xs text-muted pt-1">
         Sudah punya akun?{' '}
-        <Link href="/login" className="text-[#138a53] font-bold hover:underline">
+        <Link href="/login" className="font-semibold text-ink underline underline-offset-2 hover:text-brand">
           Masuk
         </Link>
       </p>

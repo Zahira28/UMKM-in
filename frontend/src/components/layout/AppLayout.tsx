@@ -1,9 +1,8 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import Sidebar, { MobileNav } from './Sidebar';
+import Sidebar, { MobileNav, Wordmark } from './Sidebar';
 import CommentsModal from '../feed/CommentsModal';
 import DeleteModal from '../modals/DeleteModal';
 import WarningModal from '../modals/WarningModal';
@@ -15,19 +14,17 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   if (AUTH_PAGES.includes(pathname)) {
-    return <main className="flex flex-1 flex-col bg-[#f6f8f5]">{children}</main>;
+    return <main className="flex flex-1 flex-col">{children}</main>;
   }
 
   return (
-    <div className="flex flex-1 bg-[#f6f8f5] text-gray-900 font-sans">
+    <div className="flex flex-1">
       <Sidebar />
-      <div className="flex flex-1 min-w-0 flex-col">
-        <header className="md:hidden sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-[#e5e8e3] px-4 py-3">
-          <Link href="/" className="text-xl font-black text-[#0d6e42] tracking-tight">
-            UMKM-in
-          </Link>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 border-b border-line bg-white/90 px-4 py-3 backdrop-blur md:hidden">
+          <Wordmark />
         </header>
-        <main className="flex flex-1 min-w-0 flex-col w-full max-w-7xl mx-auto p-4 pb-24 md:p-10">{children}</main>
+        <main className="mx-auto flex w-full max-w-6xl min-w-0 flex-1 flex-col px-4 pt-6 pb-24 md:px-10 md:pt-10 md:pb-12">{children}</main>
       </div>
       <MobileNav />
 

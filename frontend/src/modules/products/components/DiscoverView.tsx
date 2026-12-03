@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Search } from 'lucide-react';
+import { Button } from '@/src/components/shared/Button';
 import { useCategoriesQuery } from '../api/useProducts';
 import { ProductGrid } from './ProductGrid';
 
@@ -16,6 +17,12 @@ export function DiscoverView() {
   const search = params.get('q') ?? '';
   const category = params.get('category') ?? '';
   const [searchInput, setSearchInput] = useState(search);
+  // URL berubah dari luar (klik hashtag, tombol kembali): kolom pencarian ikut.
+  const [lastSearch, setLastSearch] = useState(search);
+  if (search !== lastSearch) {
+    setLastSearch(search);
+    setSearchInput(search);
+  }
 
   const updateParams = (next: { q?: string; category?: string }) => {
     const sp = new URLSearchParams(params);
@@ -37,17 +44,17 @@ export function DiscoverView() {
   }, [searchInput]);
 
   const pillClass = (active: boolean) =>
-    `px-4 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
-      active ? 'bg-[#0d6e42] text-white shadow-xs' : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
+    `h-9 rounded-full border px-4 text-[13px] font-medium whitespace-nowrap transition-colors pointer-coarse:h-11 ${
+      active ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink hover:border-[#d0d0c9]'
     }`;
 
   const isFiltered = !!search || !!category;
 
   return (
     <div className="flex flex-1 flex-col gap-6">
-      <div className="space-y-4">
+      <div className="space-y-3">
         <div className="relative">
-          <Search className="w-5 h-5 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2" aria-hidden />
+          <Search className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-muted" aria-hidden />
           <label htmlFor="discover-search" className="sr-only">
             Cari produk
           </label>
@@ -57,11 +64,11 @@ export function DiscoverView() {
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Cari nama atau deskripsi produk"
-            className="w-full bg-white border border-gray-200 rounded-2xl pl-12 pr-4 py-3.5 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-[#0d6e42] focus:ring-1 focus:ring-[#0d6e42] transition-all shadow-xs"
+            className="h-12 w-full rounded-xl border border-line bg-white pr-4 pl-11 text-sm placeholder:text-muted/70 transition-colors focus:border-brand focus:outline-none"
           />
         </div>
 
-        <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1" aria-label="Filter kategori">
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden" aria-label="Filter kategori">
           <button type="button" onClick={() => updateParams({ category: '' })} className={pillClass(!category)}>
             Semua
           </button>
@@ -86,16 +93,16 @@ export function DiscoverView() {
                 title: 'Tidak ada produk yang cocok',
                 description: 'Coba kata kunci lain atau pilih kategori yang berbeda.',
                 action: (
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => {
                       setSearchInput('');
                       updateParams({ q: '', category: '' });
                     }}
-                    className="text-sm font-bold text-[#0d6e42] hover:underline"
                   >
                     Hapus filter
-                  </button>
+                  </Button>
                 ),
               }
             : { title: 'Belum ada produk', description: 'Produk dari toko UMKM akan tampil di sini.' }

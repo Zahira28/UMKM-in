@@ -3,10 +3,10 @@ import { ProductFeed } from '@/src/modules/products';
 
 export default function HomePage() {
   return (
-    <div className="flex flex-1 flex-col gap-6">
-      <div className="max-w-2xl w-full mx-auto">
-        <span className="text-xs font-bold uppercase tracking-wider text-[#0d6e42]">KOMUNITAS HARI INI</span>
-        <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight mt-0.5">Cerita produk lokal</h1>
+    <div className="flex flex-1 flex-col gap-5">
+      <div className="mx-auto w-full max-w-xl space-y-1">
+        <h1 className="text-[26px] font-bold leading-tight tracking-[-0.02em] md:text-[28px]">Produk lokal hari ini</h1>
+        <p className="text-sm text-muted">Produk terbaru dari toko UMKM. Pilih Terdekat untuk melihat yang di sekitarmu.</p>
       </div>
       <Suspense>
         <ProductFeed />

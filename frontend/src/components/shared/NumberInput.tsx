@@ -21,11 +21,11 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
 ) {
   return (
     <div
-      className={`flex items-center bg-white border rounded-xl px-4 focus-within:ring-1 transition-all ${
-        invalid ? 'border-red-400 focus-within:ring-red-500' : 'border-gray-200 focus-within:border-[#0d6e42] focus-within:ring-[#0d6e42]'
+      className={`flex h-11 items-center rounded-xl border bg-white px-3.5 transition-colors ${
+        invalid ? 'border-red-400 focus-within:border-red-500 focus-within:ring-3 focus-within:ring-red-500/10' : 'border-line focus-within:border-brand focus-within:ring-3 focus-within:ring-brand/10'
       }`}
     >
-      {prefix && <span className="text-sm font-semibold text-gray-500 pr-2">{prefix}</span>}
+      {prefix && <span className="pr-2 text-sm text-muted">{prefix}</span>}
       <input
         ref={ref}
         id={id}
@@ -41,7 +41,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
         placeholder={placeholder}
         aria-invalid={invalid}
         aria-describedby={describedBy}
-        className="w-full bg-transparent py-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none"
+        className="h-full w-full bg-transparent text-sm placeholder:text-muted/70 focus:outline-none focus-visible:outline-none"
       />
     </div>
   );

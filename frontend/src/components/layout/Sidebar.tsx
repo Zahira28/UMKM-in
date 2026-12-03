@@ -3,21 +3,31 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Home, Compass, PlusSquare, User as UserIcon, LogOut, LogIn, Sparkles } from 'lucide-react';
+import { Home, Compass, PlusSquare, User as UserIcon, LogOut, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCurrentUser, useLogout } from '@/src/modules/auth';
 import { formatNumber } from '@/src/lib/format';
 import { Skeleton } from '../shared/PageStates';
+import { buttonClass } from '../shared/Button';
+import { Avatar } from '../shared/Avatar';
 
-const NAV_ITEMS = [
+export const NAV_ITEMS = [
   { name: 'Beranda', href: '/', icon: Home },
-  { name: 'Discover', href: '/discover', icon: Compass },
-  { name: 'Create', href: '/create', icon: PlusSquare },
+  { name: 'Jelajahi', href: '/discover', icon: Compass },
+  { name: 'Unggah', href: '/create', icon: PlusSquare },
   { name: 'Profil', href: '/profile', icon: UserIcon },
 ];
 
-function isActive(pathname: string, href: string) {
+export function isActive(pathname: string, href: string) {
   return href === '/' ? pathname === '/' : pathname.startsWith(href);
+}
+
+export function Wordmark({ className = '' }: { className?: string }) {
+  return (
+    <Link href="/" className={`text-xl font-bold tracking-[-0.02em] text-ink ${className}`}>
+      UMKM<span className="text-brand">-in</span>
+    </Link>
+  );
 }
 
 function UserFooter() {
@@ -27,8 +37,8 @@ function UserFooter() {
 
   if (!isReady || (isLoggedIn && !user)) {
     return (
-      <div className="flex items-center gap-3 px-2 py-2">
-        <Skeleton className="w-10 h-10 !rounded-full" />
+      <div className="flex items-center gap-3 p-2">
+        <Skeleton className="size-9 !rounded-full" />
         <Skeleton className="h-4 flex-1" />
       </div>
     );
@@ -36,35 +46,28 @@ function UserFooter() {
 
   if (!user) {
     return (
-      <Link
-        href="/login"
-        className="flex items-center justify-center gap-2 w-full py-3 bg-[#0d6e42] hover:bg-[#095432] text-white rounded-xl text-sm font-bold transition-colors"
-      >
-        <LogIn className="w-4 h-4" />
-        Masuk
-      </Link>
+      <div className="space-y-3 p-2">
+        <p className="text-[13px] leading-relaxed text-muted">Masuk untuk menyukai, berkomentar, dan mengunggah produk.</p>
+        <Link href="/login" className={buttonClass({ className: 'w-full' })}>
+          Masuk
+        </Link>
+      </div>
     );
   }
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center gap-1.5 px-2 text-[11px] font-semibold text-gray-500">
-        <Sparkles className="w-3.5 h-3.5 text-[#0d6e42]" aria-hidden />
-        Kredit AI tersisa {formatNumber(user.aiCredits)}
-      </div>
+    <div className="space-y-1">
+      <p className="flex items-center gap-1.5 px-2 pb-1 text-xs text-muted">
+        <Sparkles className="size-3.5" aria-hidden />
+        {formatNumber(user.aiCredits)} kredit AI tersisa
+      </p>
       <div className="flex items-center gap-1">
-        <Link href="/profile" className="flex flex-1 min-w-0 items-center gap-3 px-2 py-2 rounded-xl hover:bg-gray-50 transition-colors group">
-          <div className="w-10 h-10 rounded-full overflow-hidden bg-[#e6f4ea] border border-gray-200 flex-shrink-0 flex items-center justify-center">
-            {user.avatarUrl ? (
-              <img src={user.avatarUrl} alt={user.fullName} className="w-full h-full object-cover" />
-            ) : (
-              <UserIcon className="w-5 h-5 text-[#0d6e42]" />
-            )}
-          </div>
-          <div className="overflow-hidden">
-            <h4 className="text-xs font-bold text-gray-900 group-hover:text-[#0d6e42] truncate">{user.username}</h4>
-            <p className="text-[11px] text-gray-400 truncate">Akun saya</p>
-          </div>
+        <Link href="/profile" className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2 transition-colors hover:bg-black/[0.04]">
+          <Avatar url={user.avatarUrl} name={user.fullName} size="sm" />
+          <span className="min-w-0">
+            <span className="block truncate text-[13px] font-semibold">{user.fullName}</span>
+            <span className="block truncate text-xs text-muted">@{user.username}</span>
+          </span>
         </Link>
         <button
           type="button"
@@ -75,9 +78,9 @@ function UserFooter() {
           }}
           aria-label="Keluar"
           title="Keluar"
-          className="p-2.5 rounded-xl text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+          className="grid size-9 place-items-center rounded-xl text-muted transition-colors hover:bg-red-50 hover:text-red-600 pointer-coarse:size-11"
         >
-          <LogOut className="w-4 h-4" />
+          <LogOut className="size-4" />
         </button>
       </div>
     </div>
@@ -88,15 +91,10 @@ export default function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="hidden md:flex w-64 bg-white border-r border-[#e5e8e3] flex-col justify-between p-6 sticky top-0 h-dvh z-30 flex-shrink-0">
+    <aside className="sticky top-0 z-30 hidden h-dvh w-60 flex-shrink-0 flex-col justify-between border-r border-line bg-white px-4 py-6 md:flex">
       <div>
-        <div className="mb-8 px-2">
-          <Link href="/" className="text-2xl font-black text-[#0d6e42] tracking-tight">
-            UMKM-in
-          </Link>
-        </div>
-
-        <nav className="space-y-1.5">
+        <Wordmark className="mb-8 block px-3" />
+        <nav className="space-y-0.5" aria-label="Navigasi utama">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = isActive(pathname, item.href);
@@ -105,34 +103,32 @@ export default function Sidebar() {
                 key={item.name}
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
-                className={`flex items-center gap-3.5 px-4 py-3 rounded-xl transition-all duration-150 ${
-                  active
-                    ? 'bg-[#e6f4ea] text-[#0d6e42] font-semibold shadow-xs'
-                    : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900 font-medium'
+                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
+                  active ? 'bg-brand-soft font-semibold text-ink' : 'font-medium text-muted hover:bg-black/[0.04] hover:text-ink'
                 }`}
               >
-                <Icon className={`w-5 h-5 ${active ? 'text-[#0d6e42]' : 'text-gray-500'}`} />
-                <span className="text-sm">{item.name}</span>
+                <Icon className={`size-[18px] ${active ? 'text-brand' : ''}`} strokeWidth={active ? 2.25 : 1.75} />
+                {item.name}
               </Link>
             );
           })}
         </nav>
       </div>
 
-      <div className="pt-4 border-t border-gray-100">
+      <div className="border-t border-line pt-4">
         <UserFooter />
       </div>
     </aside>
   );
 }
 
-/** Navigasi bawah untuk layar ponsel. */
+/** Navigasi bawah untuk ponsel. */
 export function MobileNav() {
   const pathname = usePathname();
   return (
     <nav
       aria-label="Navigasi utama"
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#e5e8e3] grid grid-cols-4 pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
       {NAV_ITEMS.map((item) => {
         const Icon = item.icon;
@@ -142,11 +138,9 @@ export function MobileNav() {
             key={item.name}
             href={item.href}
             aria-current={active ? 'page' : undefined}
-            className={`flex flex-col items-center justify-center gap-0.5 min-h-14 text-[11px] font-semibold ${
-              active ? 'text-[#0d6e42]' : 'text-gray-500'
-            }`}
+            className={`flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] ${active ? 'font-semibold text-ink' : 'font-medium text-muted'}`}
           >
-            <Icon className="w-5 h-5" />
+            <Icon className={`size-5 ${active ? 'text-brand' : ''}`} strokeWidth={active ? 2.25 : 1.75} />
             {item.name}
           </Link>
         );

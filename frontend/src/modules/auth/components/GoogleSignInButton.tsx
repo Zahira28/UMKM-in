@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { env } from '@/src/lib/env';
 import { useGoogleAuthMutation } from '../api/useAuth';
+import type { CurrentUser } from '../schemas/auth.schema';
 
 type GoogleId = {
   initialize: (config: { client_id: string; callback: (res: { credential: string }) => void }) => void;
@@ -33,10 +34,12 @@ function loadGoogleScript(): Promise<void> {
 }
 
 /** Tombol resmi Google Identity Services. Tidak tampil jika client ID belum diatur. */
-export function GoogleSignInButton({ text, onSuccess }: { text: 'signin_with' | 'signup_with'; onSuccess: () => void }) {
+export function GoogleSignInButton({ text, onSuccess }: { text: 'signin_with' | 'signup_with'; onSuccess: (user: CurrentUser) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const googleAuth = useGoogleAuthMutation();
   const clientId = env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+  // Pemisah dan ruang tombol baru tampil setelah Google benar-benar merender tombolnya.
+  const [isRendered, setIsRendered] = useState(false);
   // Callback Google dipasang sekali; ref menjaga agar ia selalu memanggil fungsi terbaru.
   const onSuccessRef = useRef(onSuccess);
   const mutateRef = useRef(googleAuth.mutate);
@@ -55,7 +58,7 @@ export function GoogleSignInButton({ text, onSuccess }: { text: 'signin_with' | 
           client_id: clientId,
           callback: ({ credential }) =>
             mutateRef.current(credential, {
-              onSuccess: () => onSuccessRef.current(),
+              onSuccess: ({ user }) => onSuccessRef.current(user),
               onError: (error) => toast.error(error.message),
             }),
         });
@@ -66,6 +69,7 @@ export function GoogleSignInButton({ text, onSuccess }: { text: 'signin_with' | 
           text,
           width: ref.current.offsetWidth || 320,
         });
+        setIsRendered(true);
       })
       .catch(() => {
         /* Tanpa Google, form email tetap bisa dipakai. */
@@ -79,11 +83,12 @@ export function GoogleSignInButton({ text, onSuccess }: { text: 'signin_with' | 
 
   return (
     <>
-      <div className="relative flex items-center justify-center">
-        <div className="border-t border-gray-200 w-full" />
-        <span className="bg-white px-3 text-xs text-gray-400 absolute">atau</span>
+      <div className={isRendered ? 'flex items-center gap-3 text-xs text-muted' : 'hidden'}>
+        <span className="h-px flex-1 bg-line" />
+        atau
+        <span className="h-px flex-1 bg-line" />
       </div>
-      <div ref={ref} className="flex w-full justify-center min-h-11" aria-busy={googleAuth.isPending} />
+      <div ref={ref} className={`content-enter flex w-full justify-center ${isRendered ? 'min-h-11' : 'h-0 overflow-hidden'}`} aria-busy={googleAuth.isPending} />
     </>
   );
 }

@@ -2,6 +2,7 @@
 
 // Hanya state UI lintas komponen (modal mana yang terbuka). Data server ada di React Query.
 import React, { createContext, useContext, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import type { Product } from '@/src/modules/products';
 
 interface AppContextType {
@@ -27,6 +28,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [activeDetailProductId, setActiveDetailProductId] = useState<string | null>(null);
   const [deleteModalProduct, setDeleteModalProduct] = useState<Product | null>(null);
   const [warningModalConfig, setWarningModalConfig] = useState<{ isOpen: boolean; onConfirm?: () => void } | null>(null);
+
+  // Pindah halaman (mis. klik nama toko atau hashtag di dalam modal) menutup semua modal.
+  const pathname = usePathname();
+  const [lastPathname, setLastPathname] = useState(pathname);
+  if (pathname !== lastPathname) {
+    setLastPathname(pathname);
+    setActiveCommentProductId(null);
+    setActiveDetailProductId(null);
+    setDeleteModalProduct(null);
+    setWarningModalConfig(null);
+  }
 
   return (
     <AppContext.Provider

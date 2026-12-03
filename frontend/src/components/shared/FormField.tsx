@@ -1,10 +1,11 @@
+import { Button } from './Button';
 import { forwardRef, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
 
 const INPUT =
-  'w-full bg-white border rounded-2xl px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-1 transition-all disabled:bg-gray-50';
+  'w-full rounded-xl border bg-white px-3.5 text-sm text-ink placeholder:text-muted/70 transition-colors focus:outline-none focus-visible:outline-none disabled:bg-canvas';
 
-function borderClass(error?: string) {
-  return error ? 'border-red-400 focus:border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#0d6e42] focus:ring-[#0d6e42]';
+export function borderClass(error?: string) {
+  return error ? 'border-red-400 focus:border-red-500 focus:ring-3 focus:ring-red-500/10' : 'border-line focus:border-brand focus:ring-3 focus:ring-brand/10';
 }
 
 export function FieldShell({
@@ -22,16 +23,16 @@ export function FieldShell({
 }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="text-xs font-bold text-gray-800 block">
+      <label htmlFor={id} className="block text-[13px] font-medium">
         {label}
       </label>
       {children}
       {error ? (
-        <p id={`${id}-error`} role="alert" className="text-xs font-medium text-red-600">
+        <p id={`${id}-error`} role="alert" className="text-xs text-red-600">
           {error}
         </p>
       ) : (
-        hint && <p className="text-[11px] text-gray-400">{hint}</p>
+        hint && <p className="text-xs text-muted">{hint}</p>
       )}
     </div>
   );
@@ -50,7 +51,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
         id={id}
         aria-invalid={!!error}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={`${INPUT} ${borderClass(error)} ${className}`}
+        className={`${INPUT} h-11 ${borderClass(error)} ${className}`}
         {...props}
       />
     </FieldShell>
@@ -70,7 +71,7 @@ export const TextAreaField = forwardRef<HTMLTextAreaElement, TextAreaFieldProps>
         id={id}
         aria-invalid={!!error}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={`${INPUT} leading-relaxed ${borderClass(error)} ${className}`}
+        className={`${INPUT} py-3 leading-relaxed ${borderClass(error)} ${className}`}
         {...props}
       />
     </FieldShell>
@@ -79,14 +80,9 @@ export const TextAreaField = forwardRef<HTMLTextAreaElement, TextAreaFieldProps>
 
 export function SubmitButton({ pending, pendingLabel, children }: { pending: boolean; pendingLabel: string; children: ReactNode }) {
   return (
-    <button
-      type="submit"
-      disabled={pending}
-      className="w-full py-3.5 bg-[#138a53] hover:bg-[#0d6e42] text-white font-bold rounded-2xl transition-colors shadow-xs text-sm mt-2 inline-flex items-center justify-center gap-2 disabled:opacity-70"
-    >
-      {pending && <span className="size-4 rounded-full border-2 border-white/40 border-t-white animate-spin" aria-hidden />}
+    <Button type="submit" size="lg" pending={pending} className="w-full">
       {pending ? pendingLabel : children}
-    </button>
+    </Button>
   );
 }
 
@@ -94,7 +90,7 @@ export function SubmitButton({ pending, pendingLabel, children }: { pending: boo
 export function FormError({ message }: { message?: string }) {
   if (!message) return null;
   return (
-    <p role="alert" className="rounded-xl bg-red-50 border border-red-100 px-3 py-2.5 text-xs font-medium text-red-700">
+    <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-3 text-[13px] text-red-700">
       {message}
     </p>
   );

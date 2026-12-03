@@ -68,7 +68,7 @@ export const profileSchema = z.object({
     .string()
     .trim()
     .toLowerCase()
-    .regex(/^[a-z0-9_.]{3,30}$/, 'Username 3 sampai 30 karakter, berisi huruf, angka, titik, atau garis bawah'),
+    .regex(/^[a-z0-9_.]{3,50}$/, 'Username 3 sampai 50 karakter, berisi huruf, angka, titik, atau garis bawah'),
   city: z.string().trim().min(2, 'Kota wajib diisi'),
   phoneNumber: z
     .string()

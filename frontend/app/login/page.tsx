@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AuthShell, GoogleSignInButton, loginSchema, useLoginMutation, type LoginValues } from '@/src/modules/auth';
+import { AuthShell, GoogleSignInButton, loginSchema, readNextPath, useLoginMutation, type LoginValues } from '@/src/modules/auth';
 import { FormError, SubmitButton, TextField } from '@/src/components/shared/FormField';
 
 export default function LoginPage() {
@@ -20,7 +20,7 @@ export default function LoginPage() {
 
   const onSubmit = form.handleSubmit((values) =>
     loginMutation.mutate(values, {
-      onSuccess: ({ user }) => router.replace(user.phoneNumber && user.city ? '/' : '/onboarding'),
+      onSuccess: ({ user }) => router.replace(user.phoneNumber && user.city ? readNextPath('/') : '/onboarding'),
     }),
   );
 
@@ -50,12 +50,12 @@ export default function LoginPage() {
         </SubmitButton>
       </form>
 
-      <GoogleSignInButton text="signin_with" onSuccess={() => router.replace('/')} />
+      <GoogleSignInButton text="signin_with" onSuccess={(user) => router.replace(user.phoneNumber && user.city ? readNextPath('/') : '/onboarding')} />
 
-      <div className="space-y-2 text-center text-xs text-gray-600 pt-1">
+      <div className="space-y-2 text-center text-xs text-muted pt-1">
         <p>
           Belum punya akun?{' '}
-          <Link href="/signup" className="text-[#138a53] font-bold hover:underline">
+          <Link href="/signup" className="font-semibold text-ink underline underline-offset-2 hover:text-brand">
             Daftar
           </Link>
         </p>
@@ -63,7 +63,7 @@ export default function LoginPage() {
           Sudah daftar tapi belum verifikasi email?{' '}
           <Link
             href={typed.includes('@') ? `/verify-otp?email=${encodeURIComponent(typed.trim())}` : '/verify-otp'}
-            className="text-[#138a53] font-bold hover:underline"
+            className="font-semibold text-ink underline underline-offset-2 hover:text-brand"
           >
             Masukkan kode OTP
           </Link>
