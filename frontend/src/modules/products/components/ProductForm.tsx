@@ -8,7 +8,17 @@ import { Upload, Sparkles, Wand2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import AICreativeStudioModal from '@/src/components/ai/AICreativeStudioModal';
 import AICaptionPreview from '@/src/components/ai/AICaptionPreview';
+import StudioPhotoEditorControls from '@/src/components/ai/StudioPhotoEditorControls';
 import { useImproveCaptionPreview } from '@/src/hooks/useImproveCaptionPreview';
+import {
+  STUDIO_CANVAS_SIZE,
+  drawStudioFrame,
+  exportCanvasAsJpegFile,
+  extractAlphaPoints,
+  loadStudioProductImage,
+  renderStudioBackground,
+} from '@/src/lib/studioCanvas';
+import type { StudioSettings } from '@/src/modules/ai';
 import { FieldShell, FormError, TextAreaField, TextField } from '@/src/components/shared/FormField';
 import { Button } from '@/src/components/shared/Button';
 import { NumberInput } from '@/src/components/shared/NumberInput';
@@ -27,6 +37,16 @@ type ImageState = {
   /** URL yang sudah ada di server (dari produk lama atau dari AI Studio). */
   rawImageUrl: string;
   studioImageUrl: string;
+  /** URL PNG produk transparan dari AI Studio untuk editor kanvas. */
+  productImageUrl: string;
+};
+
+type StudioAssetCache = {
+  url: string;
+  img: HTMLImageElement;
+  points: Array<[number, number]>;
+  bgCanvas: HTMLCanvasElement | null;
+  bgKey: string;
 };
 
 export function ProductForm({ product }: { product?: Product }) {
@@ -39,15 +59,31 @@ export function ProductForm({ product }: { product?: Product }) {
   const saveMutation = isEdit ? updateMutation : createMutation;
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const studioCanvasRef = useRef<HTMLCanvasElement>(null);
+  const studioAssetRef = useRef<StudioAssetCache | null>(null);
+  const dragRef = useRef<{
+    pointerId: number;
+    startClientX: number;
+    startClientY: number;
+    startX: number;
+    startY: number;
+  } | null>(null);
+
   const [image, setImage] = useState<ImageState>({
     file: null,
     localUrl: null,
     rawImageUrl: product?.rawImageUrl ?? '',
     studioImageUrl: product?.studioImageUrl ?? '',
+    productImageUrl: '',
   });
   const [imageError, setImageError] = useState<string | null>(null);
   const [hashtags, setHashtags] = useState<string[]>(product?.hashtags ?? []);
   const [aiStudioOpen, setAiStudioOpen] = useState(false);
+  const [initialStudioSettings, setInitialStudioSettings] = useState<StudioSettings | null>(null);
+  const [studioSettings, setStudioSettings] = useState<StudioSettings | null>(null);
+  const [isStudioEdited, setIsStudioEdited] = useState(false);
+  const [loadedProductUrl, setLoadedProductUrl] = useState<string | null>(null);
+  const [assetErrorState, setAssetErrorState] = useState<{ url: string; message: string } | null>(null);
 
   // Bebaskan object URL lama agar memori tidak bocor.
   useEffect(() => {
@@ -56,6 +92,69 @@ export function ProductForm({ product }: { product?: Product }) {
       if (url) URL.revokeObjectURL(url);
     };
   }, [image.localUrl]);
+
+  // Muat PNG produk transparan saat hasil AI Studio tersedia.
+  useEffect(() => {
+    const url = image.productImageUrl;
+    if (!url) {
+      studioAssetRef.current = null;
+      return;
+    }
+
+    let cancelled = false;
+    loadStudioProductImage(url)
+      .then((img) => {
+        if (cancelled) return;
+        studioAssetRef.current = {
+          url,
+          img,
+          points: extractAlphaPoints(img),
+          bgCanvas: null,
+          bgKey: '',
+        };
+        setLoadedProductUrl(url);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        studioAssetRef.current = null;
+        setAssetErrorState({
+          url,
+          message: 'Gagal memuat bahan editor studio. Foto hasil AI tetap dapat dipakai.',
+        });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [image.productImageUrl]);
+
+  const studioAssetReady = !!image.productImageUrl && loadedProductUrl === image.productImageUrl;
+  const studioAssetError =
+    image.productImageUrl && assetErrorState?.url === image.productImageUrl ? assetErrorState.message : null;
+
+  // Gambar ulang kanvas setiap kali pengaturan editor berubah.
+  useEffect(() => {
+    const canvas = studioCanvasRef.current;
+    const asset = studioAssetRef.current;
+    if (!studioAssetReady || !studioSettings || !canvas || !asset) return;
+
+    const width = studioSettings.canvas.width || STUDIO_CANVAS_SIZE;
+    const height = studioSettings.canvas.height || STUDIO_CANVAS_SIZE;
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+
+    const bg = studioSettings.background;
+    const bgKey = `${bg.theme}:${bg.color.join(',')}:${bg.light_direction}:${width}x${height}`;
+    if (!asset.bgCanvas || asset.bgKey !== bgKey) {
+      asset.bgCanvas = renderStudioBackground(bg, width, height);
+      asset.bgKey = bgKey;
+    }
+
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      drawStudioFrame(ctx, { img: asset.img, points: asset.points, settings: studioSettings, bgCanvas: asset.bgCanvas });
+    }
+  }, [studioSettings, studioAssetReady]);
 
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(productFormSchema),
@@ -98,12 +197,66 @@ export function ProductForm({ product }: { product?: Product }) {
       return;
     }
     setImageError(null);
-    setImage({ file, localUrl: URL.createObjectURL(file), rawImageUrl: '', studioImageUrl: '' });
+    setImage({ file, localUrl: URL.createObjectURL(file), rawImageUrl: '', studioImageUrl: '', productImageUrl: '' });
+    setInitialStudioSettings(null);
+    setStudioSettings(null);
+    setIsStudioEdited(false);
+    setLoadedProductUrl(null);
+    setAssetErrorState(null);
   };
 
   const previewUrl = image.studioImageUrl || image.localUrl || image.rawImageUrl;
+  const studioEditorActive = !!(studioSettings && image.productImageUrl);
   const isUploading = uploadMutation.isPending;
   const isSaving = isUploading || saveMutation.isPending;
+
+  const handleStudioSettingsChange = (next: StudioSettings) => {
+    setStudioSettings(next);
+    setIsStudioEdited(true);
+  };
+
+  const handleStudioReset = () => {
+    if (!initialStudioSettings) return;
+    setStudioSettings(structuredClone(initialStudioSettings));
+    setIsStudioEdited(false);
+  };
+
+  const handleCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!studioSettings || !studioAssetReady || !studioCanvasRef.current) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = {
+      pointerId: e.pointerId,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      startX: studioSettings.product.x,
+      startY: studioSettings.product.y,
+    };
+  };
+
+  const handleCanvasPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const drag = dragRef.current;
+    const canvas = studioCanvasRef.current;
+    if (!drag || drag.pointerId !== e.pointerId || !canvas || !studioSettings) return;
+
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    const dx = ((e.clientX - drag.startClientX) * canvas.width) / rect.width;
+    const dy = ((e.clientY - drag.startClientY) * canvas.height) / rect.height;
+    const nextX = Math.max(0, Math.min(canvas.width, Math.round(drag.startX + dx)));
+    const nextY = Math.max(0, Math.min(canvas.height, Math.round(drag.startY + dy)));
+
+    setStudioSettings((prev) =>
+      prev ? { ...prev, product: { ...prev.product, x: nextX, y: nextY } } : prev,
+    );
+    setIsStudioEdited(true);
+  };
+
+  const handleCanvasPointerEnd = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (dragRef.current?.pointerId === e.pointerId) {
+      dragRef.current = null;
+    }
+  };
 
   const onSubmit = form.handleSubmit(async (values) => {
     if (!image.file && !image.rawImageUrl) {
@@ -116,6 +269,19 @@ export function ProductForm({ product }: { product?: Product }) {
         rawImageUrl = await uploadMutation.mutateAsync(image.file);
         setImage((prev) => ({ ...prev, rawImageUrl }));
       }
+      let studioImageUrl = image.studioImageUrl;
+      if (isStudioEdited && studioAssetReady && studioCanvasRef.current) {
+        let editedFile: File;
+        try {
+          editedFile = await exportCanvasAsJpegFile(studioCanvasRef.current);
+        } catch {
+          toast.error('Gagal memproses hasil edit foto studio');
+          return;
+        }
+        studioImageUrl = await uploadMutation.mutateAsync(editedFile);
+        setImage((prev) => ({ ...prev, studioImageUrl }));
+        setIsStudioEdited(false);
+      }
       await saveMutation.mutateAsync({
         name: values.name.trim(),
         categoryId: values.categoryId as number,
@@ -123,7 +289,7 @@ export function ProductForm({ product }: { product?: Product }) {
         unit: values.unit,
         description: joinHashtags(values.description, hashtags),
         rawImageUrl,
-        studioImageUrl: image.studioImageUrl,
+        studioImageUrl,
       });
       toast.success(isEdit ? 'Perubahan disimpan' : 'Produk diterbitkan');
       router.push(isEdit ? '/profile' : '/');
@@ -142,36 +308,67 @@ export function ProductForm({ product }: { product?: Product }) {
           <input type="file" ref={fileInputRef} onChange={handleImagePick} accept={IMAGE_TYPES.join(',')} className="hidden" aria-label="Pilih foto produk" />
 
           {previewUrl ? (
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-              <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-line bg-white sm:w-64">
-                <img key={previewUrl} src={previewUrl} alt="Pratinjau foto produk" className="content-enter size-full object-contain" />
-                {image.studioImageUrl && (
-                  <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-1 text-[11px] font-semibold backdrop-blur">
-                    <Sparkles className="size-3 text-brand" aria-hidden />
-                    Foto studio AI
-                  </span>
-                )}
+            <>
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-line bg-white sm:w-64">
+                  <img
+                    key={previewUrl}
+                    src={previewUrl}
+                    alt="Pratinjau foto produk"
+                    className={`content-enter size-full object-contain ${studioEditorActive && studioAssetReady ? 'hidden' : ''}`}
+                  />
+                  {studioEditorActive && (
+                    <canvas
+                      ref={studioCanvasRef}
+                      width={studioSettings.canvas.width || STUDIO_CANVAS_SIZE}
+                      height={studioSettings.canvas.height || STUDIO_CANVAS_SIZE}
+                      aria-label="Pratinjau editor foto studio"
+                      onPointerDown={handleCanvasPointerDown}
+                      onPointerMove={handleCanvasPointerMove}
+                      onPointerUp={handleCanvasPointerEnd}
+                      onPointerCancel={handleCanvasPointerEnd}
+                      className={`size-full touch-none object-contain ${studioAssetReady ? 'cursor-grab active:cursor-grabbing' : 'hidden'}`}
+                    />
+                  )}
+                  {image.studioImageUrl && (
+                    <span className="pointer-events-none absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-1 text-[11px] font-semibold backdrop-blur">
+                      <Sparkles className="size-3 text-brand" aria-hidden />
+                      Foto studio AI
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-col gap-2 sm:pt-1">
+                  <Button
+                    variant={image.studioImageUrl ? 'secondary' : 'primary'}
+                    onClick={() => setAiStudioOpen(true)}
+                    disabled={!image.file || !image.localUrl}
+                  >
+                    <Sparkles className="size-4" />
+                    {image.studioImageUrl && image.file ? 'Ganti latar studio' : 'Jadikan foto studio'}
+                  </Button>
+                  <Button variant="secondary" onClick={() => fileInputRef.current?.click()}>
+                    <Upload className="size-4" />
+                    Ganti foto
+                  </Button>
+                  <p className="max-w-56 text-xs leading-relaxed text-muted">
+                    {image.file
+                      ? 'AI menghapus latar foto dan menggantinya dengan latar studio.'
+                      : 'Pilih foto baru untuk memakai foto studio AI.'}
+                  </p>
+                </div>
               </div>
-              <div className="flex flex-col gap-2 sm:pt-1">
-                <Button
-                  variant={image.studioImageUrl ? 'secondary' : 'primary'}
-                  onClick={() => setAiStudioOpen(true)}
-                  disabled={!image.file || !image.localUrl}
-                >
-                  <Sparkles className="size-4" />
-                  {image.studioImageUrl && image.file ? 'Ganti latar studio' : 'Jadikan foto studio'}
-                </Button>
-                <Button variant="secondary" onClick={() => fileInputRef.current?.click()}>
-                  <Upload className="size-4" />
-                  Ganti foto
-                </Button>
-                <p className="max-w-56 text-xs leading-relaxed text-muted">
-                  {image.file
-                    ? 'AI menghapus latar foto dan menggantinya dengan latar studio.'
-                    : 'Pilih foto baru untuk memakai foto studio AI.'}
-                </p>
-              </div>
-            </div>
+
+              {studioEditorActive && (
+                <StudioPhotoEditorControls
+                  settings={studioSettings}
+                  isEdited={isStudioEdited}
+                  disabled={!studioAssetReady || isSaving}
+                  error={studioAssetError}
+                  onChange={handleStudioSettingsChange}
+                  onReset={handleStudioReset}
+                />
+              )}
+            </>
           ) : (
             <button
               type="button"
@@ -339,10 +536,24 @@ export function ProductForm({ product }: { product?: Product }) {
           onClose={() => setAiStudioOpen(false)}
           file={image.file}
           previewUrl={image.localUrl}
-          onApply={(result) =>
+          onApply={(result) => {
             // Hasil AI Studio sudah tersimpan di R2, jadi foto tidak perlu diunggah ulang.
-            setImage((prev) => ({ ...prev, rawImageUrl: result.raw_image_url, studioImageUrl: result.studio_image_url }))
-          }
+            setImage((prev) => ({
+              ...prev,
+              rawImageUrl: result.raw_image_url,
+              studioImageUrl: result.studio_image_url,
+              productImageUrl: result.product_image_url ?? '',
+            }));
+            if (result.settings) {
+              const initial = structuredClone(result.settings);
+              setInitialStudioSettings(initial);
+              setStudioSettings(structuredClone(initial));
+            } else {
+              setInitialStudioSettings(null);
+              setStudioSettings(null);
+            }
+            setIsStudioEdited(false);
+          }}
         />
       )}
     </>
