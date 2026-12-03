@@ -11,7 +11,11 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'UMKM-in | Social Commerce & AI Creative Studio',
+  // Halaman anak cukup mengisi `title`, hasilnya "Jelajahi | UMKM-in".
+  title: {
+    template: '%s | UMKM-in',
+    default: 'UMKM-in | Produk UMKM lokal di sekitarmu',
+  },
   description: 'Temukan produk UMKM lokal di sekitarmu dan pesan langsung lewat WhatsApp.',
 };
 

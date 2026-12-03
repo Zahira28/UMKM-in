@@ -1,6 +1,9 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { DiscoverView } from '@/src/modules/products';
 import { PageHeader } from '@/src/components/shared/PageHeader';
+
+export const metadata: Metadata = { title: 'Jelajahi' };
 
 export default function DiscoverPage() {
   return (
