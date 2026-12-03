@@ -14,6 +14,160 @@
     "host": "localhost:8080",
     "basePath": "/api/v1",
     "paths": {
+        "/ai/generate-copywriting": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Merapikan deskripsi produk dari penjual dan membuat 3-7 hashtag memakai Gemini (prompt v2), tanpa menambah fakta baru. Memakai 1 kredit AI; kredit dikembalikan bila AI gagal.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Perbaiki deskripsi produk dengan AI",
+                "parameters": [
+                    {
+                        "description": "Data produk",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/service.GenerateCopywritingRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.APIResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/service.GenerateCopywritingResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.APIResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.APIResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Kredit AI habis",
+                        "schema": {
+                            "$ref": "#/definitions/response.APIResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/response.APIResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/ai/studio-inpainting": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Menghapus latar belakang foto produk dan menempatkannya di latar studio sesuai tema. Mengembalikan foto studio jadi (studio_image_url), PNG produk transparan, foto asli, dan settings untuk editor. Memakai 1 kredit AI; kredit dikembalikan bila AI gagal.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Ubah foto produk menjadi foto studio dengan AI",
+                "parameters": [
+                    {
+                        "type": "file",
+                        "description": "Foto produk (jpg, jpeg, png, webp; maks 5 MB)",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Tema latar: white, beige (default), dark, pastel, sage, warm",
+                        "name": "theme",
+                        "in": "formData"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.APIResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/service.StudioPhotoResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.APIResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.APIResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Kredit AI habis",
+                        "schema": {
+                            "$ref": "#/definitions/response.APIResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/response.APIResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/auth/google": {
             "post": {
                 "description": "Melakukan autentikasi menggunakan Google ID token dari frontend Google Identity Services.",
@@ -1067,6 +1221,40 @@
                 }
             }
         },
+        "service.GenerateCopywritingRequest": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "price": {
+                    "type": "number"
+                }
+            }
+        },
+        "service.GenerateCopywritingResponse": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "hashtags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "remaining_ai_credits": {
+                    "type": "integer"
+                }
+            }
+        },
         "service.GoogleAuthRequest": {
             "type": "object",
             "properties": {
@@ -1104,6 +1292,32 @@
             "type": "object",
             "properties": {
                 "email": {
+                    "type": "string"
+                }
+            }
+        },
+        "service.StudioPhotoResponse": {
+            "type": "object",
+            "properties": {
+                "processing_time_s": {
+                    "type": "number"
+                },
+                "product_image_url": {
+                    "type": "string"
+                },
+                "raw_image_url": {
+                    "type": "string"
+                },
+                "remaining_ai_credits": {
+                    "type": "integer"
+                },
+                "settings": {
+                    "type": "object"
+                },
+                "studio_image_url": {
+                    "type": "string"
+                },
+                "theme": {
                     "type": "string"
                 }
             }

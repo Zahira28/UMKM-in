@@ -25,6 +25,11 @@ type Config struct {
 	ResendAPIKey string
 	MailFrom     string
 
+	// AI: Gemini untuk copywriting, photo-enhancer internal untuk foto studio.
+	GeminiAPIKey     string
+	GeminiModel      string
+	PhotoEnhancerURL string
+
 	R2AccountID       string
 	R2AccessKeyID     string
 	R2SecretAccessKey string
@@ -51,6 +56,10 @@ func LoadConfig() *Config {
 
 		ResendAPIKey: getEnv("RESEND_API_KEY", ""),
 		MailFrom:     getEnv("MAIL_FROM", "UMKM-in <noreply@umkmin.site>"),
+
+		GeminiAPIKey:     getEnv("GEMINI_API_KEY", ""),
+		GeminiModel:      getEnv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
+		PhotoEnhancerURL: getEnv("PHOTO_ENHANCER_URL", "http://localhost:8000"),
 
 		R2AccountID:       getEnv("R2_ACCOUNT_ID", ""),
 		R2AccessKeyID:     getEnv("R2_ACCESS_KEY_ID", ""),

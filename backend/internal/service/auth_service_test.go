@@ -261,3 +261,21 @@ func TestAuthService_ResendOTP(t *testing.T) {
 		}
 	})
 }
+
+func (m *mockUserRepo) ConsumeAICredit(id uuid.UUID) (int, bool, error) {
+	u := m.users[id]
+	if u == nil || u.AICredits <= 0 {
+		return 0, false, nil
+	}
+	u.AICredits--
+	return u.AICredits, true, nil
+}
+
+func (m *mockUserRepo) RefundAICredit(id uuid.UUID) (int, error) {
+	u := m.users[id]
+	if u == nil {
+		return 0, nil
+	}
+	u.AICredits++
+	return u.AICredits, nil
+}

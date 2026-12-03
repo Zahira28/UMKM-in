@@ -47,6 +47,8 @@ services:
       R2_PUBLIC_URL: ${R2_PUBLIC_URL:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       MAIL_FROM: ${MAIL_FROM:-UMKM-in <noreply@umkmin.site>}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       PHOTO_ENHANCER_URL: http://photo-enhancer:8000
     mem_limit: 256m
 
