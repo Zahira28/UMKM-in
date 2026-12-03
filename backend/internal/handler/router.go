@@ -14,6 +14,7 @@ func SetupRoutes(
 	commentHandler *CommentHandler,
 	likeHandler *LikeHandler,
 	uploadHandler *UploadHandler,
+	whatsAppHandler *WhatsAppHandler,
 	jwtSecret string,
 ) {
 	api := app.Group("/api/v1")
@@ -44,6 +45,9 @@ func SetupRoutes(
 
 	// Product comments (Public)
 	products.Get("/:id/comments", commentHandler.GetComments)
+
+	// Direct-to-WhatsApp order link (Public)
+	products.Get("/:id/whatsapp-order", whatsAppHandler.GenerateOrderLink)
 
 	// Protected product routes (Create, Update, Delete)
 	productsProtected := products.Group("", middleware.Protected(jwtSecret))

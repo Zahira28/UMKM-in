@@ -117,7 +117,10 @@ func main() {
 		uploadService := service.NewUploadService(objectStorage)
 		uploadHandler := handler.NewUploadHandler(uploadService)
 
-		handler.SetupRoutes(app, authHandler, categoryHandler, productHandler, commentHandler, likeHandler, uploadHandler, cfg.JWTSecret)
+		whatsAppService := service.NewWhatsAppService(productRepo)
+		whatsAppHandler := handler.NewWhatsAppHandler(whatsAppService)
+
+		handler.SetupRoutes(app, authHandler, categoryHandler, productHandler, commentHandler, likeHandler, uploadHandler, whatsAppHandler, cfg.JWTSecret)
 	}
 
 	addr := fmt.Sprintf(":%s", cfg.AppPort)

@@ -168,3 +168,6 @@ Content-Type: image/png
 
 < ./produk.png
 --UMKMinBoundary--
+
+### 22. Generate Link Pemesanan WhatsApp (Public)
+GET {{baseUrl}}/products/{{productId}}/whatsapp-order

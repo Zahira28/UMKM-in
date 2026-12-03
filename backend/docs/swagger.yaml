@@ -133,6 +133,21 @@ definitions:
       otp_code:
         type: string
     type: object
+  service.WhatsAppOrderResponse:
+    properties:
+      draft_message:
+        type: string
+      phone_number:
+        type: string
+      price:
+        type: number
+      product_name:
+        type: string
+      seller_name:
+        type: string
+      whatsapp_url:
+        type: string
+    type: object
 host: localhost:8080
 info:
   contact:
@@ -718,6 +733,39 @@ paths:
       summary: Toggle suka / reaction pada produk
       tags:
       - Likes
+  /products/{id}/whatsapp-order:
+    get:
+      description: Menyusun URL wa.me ke nomor WhatsApp penjual dengan draf pesan
+        pemesanan produk yang sudah terformat.
+      parameters:
+      - description: UUID Produk
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/service.WhatsAppOrderResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+      summary: Generate link pemesanan WhatsApp
+      tags:
+      - WhatsApp
   /upload:
     post:
       consumes:
