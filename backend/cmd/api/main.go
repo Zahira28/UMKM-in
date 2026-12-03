@@ -147,7 +147,7 @@ func main() {
 		userService := service.NewUserService(userRepo, followRepo, productRepo)
 		userHandler := handler.NewUserHandler(userService)
 
-		handler.SetupRoutes(app, authHandler, categoryHandler, productHandler, commentHandler, likeHandler, uploadHandler, whatsAppHandler, aiHandler, userHandler, cfg.JWTSecret)
+		handler.SetupRoutes(app, authHandler, categoryHandler, productHandler, commentHandler, likeHandler, uploadHandler, whatsAppHandler, aiHandler, userHandler, cfg.JWTSecret, userRepo)
 	}
 
 	addr := fmt.Sprintf(":%s", cfg.AppPort)

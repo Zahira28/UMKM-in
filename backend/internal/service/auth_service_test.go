@@ -279,3 +279,23 @@ func (m *mockUserRepo) RefundAICredit(id uuid.UUID) (int, error) {
 	u.AICredits++
 	return u.AICredits, nil
 }
+
+func TestAuthService_UpdateProfile_Bio(t *testing.T) {
+	repo := newMockUserRepo()
+	authService := service.NewAuthService(repo, &mockMailer{}, &config.Config{JWTSecret: "test"})
+	user := &model.User{ID: uuid.New(), Username: "ayu", Email: "ayu@example.com", Bio: "Bio lama"}
+	_ = repo.Create(user)
+
+	// Bio tidak dikirim: tetap.
+	got, err := authService.UpdateProfile(user.ID, service.UpdateProfileRequest{City: "Bandung"})
+	if err != nil || got.Bio != "Bio lama" {
+		t.Fatalf("bio harus tetap saat tidak dikirim: %q, %v", got.Bio, err)
+	}
+
+	// Bio dikirim kosong: dihapus.
+	empty := ""
+	got, err = authService.UpdateProfile(user.ID, service.UpdateProfileRequest{Bio: &empty})
+	if err != nil || got.Bio != "" {
+		t.Fatalf("bio harus bisa dikosongkan: %q, %v", got.Bio, err)
+	}
+}
