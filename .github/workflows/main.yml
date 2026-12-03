@@ -56,6 +56,8 @@ jobs:
 
       - name: Build Next.js production app
         run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: https://api.umkmin.site/api/v1
 
   backend-ci:
     name: Backend Build & Vet

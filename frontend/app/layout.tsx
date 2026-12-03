@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
-import { AppProvider } from '../src/context/AppContext';
+import { Providers } from './Providers';
 import AppLayout from '../src/components/layout/AppLayout';
 
 export const metadata: Metadata = {
@@ -12,9 +12,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="id" className="h-full antialiased">
       <body className="min-h-full flex flex-col bg-[#f6f8f5]">
-        <AppProvider>
+        <Providers>
           <AppLayout>{children}</AppLayout>
-        </AppProvider>
+        </Providers>
       </body>
     </html>
   );

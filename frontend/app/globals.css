@@ -1,2 +1,26 @@
 @import "tailwindcss";
 
+
+@theme {
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  @keyframes shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+  }
+}
+
+/* Skeleton berkilau (shimmer), bukan berdenyut. */
+.skeleton {
+  background-color: #eceee9;
+  background-image: linear-gradient(90deg, transparent, #f7f8f5, transparent);
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: var(--animate-shimmer);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}
+
+button:not(:disabled), [role='button'], a[href] { cursor: pointer; }
+button:disabled { cursor: not-allowed; }

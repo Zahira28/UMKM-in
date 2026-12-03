@@ -1,53 +1,25 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
-import {
-  AICaptionInput,
-  AICaptionPreviewData,
-  generateImprovedCaptionPreview,
-} from '../lib/ai-caption';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { useCopywritingMutation } from '@/src/modules/ai';
+import type { AICaptionInput, AICaptionPreviewData } from '../lib/ai-caption';
 
 interface UseImproveCaptionPreviewOptions {
   onApply: (preview: AICaptionPreviewData) => void;
 }
 
+/** Pratinjau deskripsi & hashtag dari AI (Gemini) tanpa langsung menimpa teks penjual. */
 export function useImproveCaptionPreview({ onApply }: UseImproveCaptionPreviewOptions) {
-  const [isImproving, setIsImproving] = useState(false);
+  const copywriting = useCopywritingMutation();
   const [aiPreview, setAiPreview] = useState<AICaptionPreviewData | null>(null);
-  const [variantIndex, setVariantIndex] = useState(0);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const clearPendingTimer = () => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-  };
-
-  useEffect(() => {
-    return () => clearPendingTimer();
-  }, []);
-
-  const runImprove = (input: AICaptionInput, nextVariant: number) => {
+  const runImprove = (input: AICaptionInput) => {
     if (!input.description.trim()) return;
-    clearPendingTimer();
-    setIsImproving(true);
-    timerRef.current = setTimeout(() => {
-      timerRef.current = null;
-      setIsImproving(false);
-      setAiPreview(generateImprovedCaptionPreview(input, nextVariant));
-    }, 1000);
-  };
-
-  const generatePreview = (input: AICaptionInput) => {
-    setVariantIndex(0);
-    runImprove(input, 0);
-  };
-
-  const regeneratePreview = (input: AICaptionInput) => {
-    const nextVariant = variantIndex + 1;
-    setVariantIndex(nextVariant);
-    runImprove(input, nextVariant);
+    copywriting.mutate(input, {
+      onSuccess: (result) => setAiPreview({ description: result.description, hashtags: result.hashtags }),
+      onError: (error) => toast.error(error.message),
+    });
   };
 
   const applyPreview = () => {
@@ -57,16 +29,15 @@ export function useImproveCaptionPreview({ onApply }: UseImproveCaptionPreviewOp
   };
 
   const cancelPreview = () => {
-    clearPendingTimer();
-    setIsImproving(false);
+    copywriting.reset();
     setAiPreview(null);
   };
 
   return {
-    isImproving,
+    isImproving: copywriting.isPending,
     aiPreview,
-    generatePreview,
-    regeneratePreview,
+    generatePreview: runImprove,
+    regeneratePreview: runImprove,
     applyPreview,
     cancelPreview,
   };
