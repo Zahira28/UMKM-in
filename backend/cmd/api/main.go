@@ -8,6 +8,7 @@ import (
 	"backend/internal/config"
 	"backend/internal/database"
 	"backend/internal/handler"
+	"backend/internal/mailer"
 	"backend/internal/repository"
 	"backend/internal/service"
 	"backend/internal/storage"
@@ -83,7 +84,14 @@ func main() {
 	// Dependency injection for modules
 	if db != nil {
 		userRepo := repository.NewUserRepository(db)
-		authService := service.NewAuthService(userRepo, cfg)
+		var mail mailer.Mailer
+		if cfg.ResendAPIKey != "" {
+			mail = mailer.NewResendMailer(cfg.ResendAPIKey, cfg.MailFrom, "")
+		} else {
+			log.Println("Warning: RESEND_API_KEY is not set, OTP emails will only be printed to the log")
+			mail = mailer.NewLogMailer()
+		}
+		authService := service.NewAuthService(userRepo, mail, cfg)
 		authHandler := handler.NewAuthHandler(authService)
 
 		categoryRepo := repository.NewCategoryRepository(db)
