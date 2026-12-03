@@ -885,6 +885,59 @@ const docTemplate = `{
                 }
             }
         },
+        "/products/{id}/whatsapp-order": {
+            "get": {
+                "description": "Menyusun URL wa.me ke nomor WhatsApp penjual dengan draf pesan pemesanan produk yang sudah terformat.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "WhatsApp"
+                ],
+                "summary": "Generate link pemesanan WhatsApp",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "UUID Produk",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.APIResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/service.WhatsAppOrderResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.APIResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.APIResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/upload": {
             "post": {
                 "security": [
@@ -1154,6 +1207,29 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "otp_code": {
+                    "type": "string"
+                }
+            }
+        },
+        "service.WhatsAppOrderResponse": {
+            "type": "object",
+            "properties": {
+                "draft_message": {
+                    "type": "string"
+                },
+                "phone_number": {
+                    "type": "string"
+                },
+                "price": {
+                    "type": "number"
+                },
+                "product_name": {
+                    "type": "string"
+                },
+                "seller_name": {
+                    "type": "string"
+                },
+                "whatsapp_url": {
                     "type": "string"
                 }
             }
