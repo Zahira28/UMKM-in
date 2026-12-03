@@ -5,6 +5,7 @@ import (
 	"log"
 
 	_ "backend/docs"
+	"backend/internal/ai"
 	"backend/internal/config"
 	"backend/internal/database"
 	"backend/internal/handler"
@@ -132,7 +133,17 @@ func main() {
 		whatsAppService := service.NewWhatsAppService(productRepo)
 		whatsAppHandler := handler.NewWhatsAppHandler(whatsAppService)
 
-		handler.SetupRoutes(app, authHandler, categoryHandler, productHandler, commentHandler, likeHandler, uploadHandler, whatsAppHandler, cfg.JWTSecret)
+		var captionGenerator ai.CaptionGenerator
+		if cfg.GeminiAPIKey != "" {
+			captionGenerator = ai.NewGeminiCaptionGenerator(cfg.GeminiAPIKey, cfg.GeminiModel, "")
+		} else {
+			log.Println("Warning: GEMINI_API_KEY is not set, /api/v1/ai/generate-copywriting will return 503")
+		}
+		photoEnhancer := ai.NewPhotoEnhancerClient(cfg.PhotoEnhancerURL)
+		aiService := service.NewAIService(userRepo, captionGenerator, photoEnhancer, objectStorage)
+		aiHandler := handler.NewAIHandler(aiService)
+
+		handler.SetupRoutes(app, authHandler, categoryHandler, productHandler, commentHandler, likeHandler, uploadHandler, whatsAppHandler, aiHandler, cfg.JWTSecret)
 	}
 
 	addr := fmt.Sprintf(":%s", cfg.AppPort)

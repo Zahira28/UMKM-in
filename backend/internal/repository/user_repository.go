@@ -17,6 +17,10 @@ type UserRepository interface {
 	FindByID(id uuid.UUID) (*model.User, error)
 	FindByGoogleID(googleID string) (*model.User, error)
 	Update(user *model.User) error
+	// ConsumeAICredit mengurangi 1 kredit AI secara atomik. ok=false jika kredit sudah habis.
+	ConsumeAICredit(id uuid.UUID) (remaining int, ok bool, err error)
+	// RefundAICredit mengembalikan 1 kredit AI (dipakai saat proses AI gagal).
+	RefundAICredit(id uuid.UUID) (remaining int, err error)
 }
 
 type userRepository struct {
@@ -93,4 +97,34 @@ func (r *userRepository) FindByGoogleID(googleID string) (*model.User, error) {
 
 func (r *userRepository) Update(user *model.User) error {
 	return r.db.Save(user).Error
+}
+
+func (r *userRepository) ConsumeAICredit(id uuid.UUID) (int, bool, error) {
+	res := r.db.Model(&model.User{}).
+		Where("id = ? AND ai_credits > 0", id).
+		UpdateColumn("ai_credits", gorm.Expr("ai_credits - 1"))
+	if res.Error != nil {
+		return 0, false, res.Error
+	}
+	if res.RowsAffected == 0 {
+		return 0, false, nil
+	}
+	remaining, err := r.aiCredits(id)
+	return remaining, true, err
+}
+
+func (r *userRepository) RefundAICredit(id uuid.UUID) (int, error) {
+	err := r.db.Model(&model.User{}).
+		Where("id = ?", id).
+		UpdateColumn("ai_credits", gorm.Expr("ai_credits + 1")).Error
+	if err != nil {
+		return 0, err
+	}
+	return r.aiCredits(id)
+}
+
+func (r *userRepository) aiCredits(id uuid.UUID) (int, error) {
+	var credits int
+	err := r.db.Model(&model.User{}).Where("id = ?", id).Select("ai_credits").Scan(&credits).Error
+	return credits, err
 }

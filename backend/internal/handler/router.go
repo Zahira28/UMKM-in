@@ -15,6 +15,7 @@ func SetupRoutes(
 	likeHandler *LikeHandler,
 	uploadHandler *UploadHandler,
 	whatsAppHandler *WhatsAppHandler,
+	aiHandler *AIHandler,
 	jwtSecret string,
 ) {
 	api := app.Group("/api/v1")
@@ -67,4 +68,9 @@ func SetupRoutes(
 
 	// Media upload (Protected)
 	api.Post("/upload", middleware.Protected(jwtSecret), uploadHandler.UploadImage)
+
+	// AI Creative Studio (Protected, memakai kredit AI)
+	aiProtected := api.Group("/ai", middleware.Protected(jwtSecret))
+	aiProtected.Post("/generate-copywriting", aiHandler.GenerateCopywriting)
+	aiProtected.Post("/studio-inpainting", aiHandler.GenerateStudioPhoto)
 }

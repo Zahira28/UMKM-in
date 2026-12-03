@@ -171,3 +171,32 @@ Content-Type: image/png
 
 ### 22. Generate Link Pemesanan WhatsApp (Public)
 GET {{baseUrl}}/products/{{productId}}/whatsapp-order
+
+### 23. AI Perbaiki Deskripsi + Hashtag (Protected, memakai 1 kredit AI)
+POST {{baseUrl}}/ai/generate-copywriting
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "name": "Cookies Gula Aren",
+  "category": "Makanan",
+  "price": 35000,
+  "description": "cookies pake gula aren, renyah, enak bgt"
+}
+
+### 24. AI Foto Studio (Protected, multipart, memakai 1 kredit AI)
+# theme: white | beige | dark | pastel | sage | warm
+POST {{baseUrl}}/ai/studio-inpainting
+Authorization: Bearer {{authToken}}
+Content-Type: multipart/form-data; boundary=UMKMinBoundary
+
+--UMKMinBoundary
+Content-Disposition: form-data; name="theme"
+
+beige
+--UMKMinBoundary
+Content-Disposition: form-data; name="file"; filename="produk.png"
+Content-Type: image/png
+
+< ./produk.png
+--UMKMinBoundary--

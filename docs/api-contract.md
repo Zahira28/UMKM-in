@@ -670,63 +670,61 @@ Jika tidak ada rincian per field, nilai `errors` dapat berupa `null`.
 
 ## 9. Modul 7: AI Creative Studio dan Copywriting (`/api/v1/ai`)
 
-### 9.1 Smart Copywriter Generator
+Kedua endpoint memakai **1 kredit AI** (`ai_credits`). Kredit dikembalikan otomatis bila proses AI gagal. Jika kredit habis, server membalas `403`. Jika layanan AI sedang tidak tersedia atau sibuk, server membalas `503` dan klien dapat mencoba lagi.
+
+### 9.1 Smart Copywriter (Perbaiki Deskripsi + Hashtag)
 * **Method:** `POST`
 * **Path:** `/api/v1/ai/generate-copywriting`
 * **Auth:** Ya
-* **Deskripsi:** Membuat deskripsi produk persuasif, ringkasan keunggulan, dan rekomendasi tagar otomatis. Mengurangi kuota `ai_credits` pengguna sebanyak 1 poin.
+* **Deskripsi:** Merapikan deskripsi produk yang ditulis penjual dan membuat 3–7 hashtag memakai Gemini dengan prompt v2 (`ai/caption/prompts/system_instructions_v2.md`). AI tidak menambahkan fakta, klaim, atau spesifikasi yang tidak ditulis penjual.
 * **Request Body:**
   ```json
   {
-    "title": "Kue Gula Aren Rumahan",
+    "name": "Cookies Gula Aren",
     "category": "Makanan",
-    "vibe": "Rustic Wood",
-    "custom_notes": "Tanpa pengawet, dibuat dari gula aren murni petani lokal"
+    "price": 35000,
+    "description": "cookies pake gula aren, renyah, enak bgt"
   }
   ```
+  * `name` dan `description` wajib diisi. `description` maksimal 2000 karakter.
 * **Response (200 OK):**
   ```json
   {
     "success": true,
-    "message": "Copywriting berhasil dibuat oleh AI",
+    "message": "Deskripsi berhasil diperbaiki oleh AI",
     "data": {
-      "caption": "Kue Gula Aren buatan rumahan dengan bahan pilihan segar setiap hari. Dipanggang pas, manisnya gula aren alami tidak bikin enek! Pas untuk camilan santai keluarga.",
-      "selling_points": [
-        "100 persen gula aren murni tanpa pemanis buatan",
-        "Dipanggang segar setiap pagi",
-        "Kemasan ramah lingkungan"
-      ],
-      "hashtags": [
-        "#makananlokal",
-        "#kuegulaaren",
-        "#umkmjuara",
-        "#kulinerbandung"
-      ],
+      "description": "Cookies dengan gula aren yang memiliki tekstur renyah.",
+      "hashtags": ["#CookiesGulaAren", "#CookiesRenyah", "#KueGulaAren"],
       "remaining_ai_credits": 9
     }
   }
   ```
 
-### 9.2 AI Background Inpainting / Studio Photo
+### 9.2 AI Studio Photo (Hapus Latar + Latar Studio)
 * **Method:** `POST`
 * **Path:** `/api/v1/ai/studio-inpainting`
 * **Auth:** Ya
-* **Deskripsi:** Menghapus latar belakang kotor dari foto kamera ponsel mentah dan menggantinya dengan latar studio komersial sesuai preset vibe.
-* **Request Body:**
-  ```json
-  {
-    "raw_image_url": "https://storage.umkm-in.id/products/raw-1.jpg",
-    "vibe_preset": "Rustic Wood"
-  }
-  ```
+* **Content-Type:** `multipart/form-data`
+* **Form Field:**
+  * `file` (wajib): foto produk `.jpg`, `.jpeg`, `.png`, atau `.webp`, maksimal 5 MB.
+  * `theme` (opsional): `white`, `beige` (default), `dark`, `pastel`, `sage`, atau `warm`.
+* **Deskripsi:** Menghapus latar belakang foto produk memakai service `ai/photo-enhancer`, lalu menempatkan produk di latar studio dengan bayangan. Semua hasil disimpan di object storage (R2).
 * **Response (200 OK):**
   ```json
   {
     "success": true,
-    "message": "Foto produk studio AI berhasil digenerate",
+    "message": "Foto produk studio AI berhasil dibuat",
     "data": {
-      "studio_image_url": "https://storage.umkm-in.id/products/studio-1.jpg",
+      "raw_image_url": "https://media.umkmin.site/uploads/<user_id>/studio/<job>/original.jpg",
+      "product_image_url": "https://media.umkmin.site/uploads/<user_id>/studio/<job>/product.png",
+      "studio_image_url": "https://media.umkmin.site/uploads/<user_id>/studio/<job>/studio.jpg",
+      "theme": "beige",
+      "settings": { "schema_version": "1.0", "canvas": {}, "product": {}, "background": {}, "shadow": {}, "metadata": {} },
+      "processing_time_s": 2.54,
       "remaining_ai_credits": 8
     }
   }
   ```
+  * `studio_image_url`: foto studio jadi (1024×1024) yang langsung bisa dipakai sebagai `studio_image_url` produk.
+  * `raw_image_url`: foto asli, dapat dipakai sebagai `raw_image_url` produk.
+  * `product_image_url` + `settings`: PNG produk transparan dan pengaturan awal, untuk editor studio di frontend (lihat `ai/photo-enhancer/FE_FEATURES.md`). Hasil editor dapat diekspor lalu diunggah lewat `POST /api/v1/upload`.
