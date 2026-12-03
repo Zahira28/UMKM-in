@@ -1,5 +1,6 @@
 import { Button } from './Button';
-import { forwardRef, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
+import { forwardRef, useState, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
 
 const INPUT =
   'w-full rounded-xl border bg-white px-3.5 text-sm text-ink placeholder:text-muted/70 transition-colors focus:outline-none focus-visible:outline-none disabled:bg-canvas';
@@ -54,6 +55,42 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
         className={`${INPUT} h-11 ${borderClass(error)} ${className}`}
         {...props}
       />
+    </FieldShell>
+  );
+});
+
+type PasswordFieldProps = Omit<TextFieldProps, 'type'>;
+
+/** Field password dengan tombol mata untuk menampilkan atau menyembunyikan isinya. */
+export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(function PasswordField(
+  { id, label, error, hint, className = '', ...props },
+  ref,
+) {
+  const [visible, setVisible] = useState(false);
+  const Icon = visible ? EyeOff : Eye;
+  return (
+    <FieldShell id={id} label={label} error={error} hint={hint}>
+      <div className="relative">
+        <input
+          ref={ref}
+          id={id}
+          type={visible ? 'text' : 'password'}
+          aria-invalid={!!error}
+          aria-describedby={error ? `${id}-error` : undefined}
+          className={`${INPUT} h-11 pr-12 ${borderClass(error)} ${className}`}
+          {...props}
+        />
+        <button
+          type="button"
+          onClick={() => setVisible((v) => !v)}
+          aria-label={visible ? 'Sembunyikan password' : 'Tampilkan password'}
+          aria-pressed={visible}
+          aria-controls={id}
+          className="absolute inset-y-0 right-1 my-auto grid size-9 place-items-center rounded-lg text-muted transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none active:scale-[0.97] pointer-coarse:size-11"
+        >
+          <Icon aria-hidden className="size-[18px]" />
+        </button>
+      </div>
     </FieldShell>
   );
 });

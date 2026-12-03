@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AuthShell, GoogleSignInButton, loginSchema, readNextPath, useLoginMutation, type LoginValues } from '@/src/modules/auth';
-import { FormError, SubmitButton, TextField } from '@/src/components/shared/FormField';
+import { FormError, PasswordField, SubmitButton, TextField } from '@/src/components/shared/FormField';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -35,9 +35,8 @@ export default function LoginPage() {
           error={errors.emailOrUsername?.message}
           {...form.register('emailOrUsername')}
         />
-        <TextField
+        <PasswordField
           id="password"
-          type="password"
           label="Password"
           autoComplete="current-password"
           placeholder="Masukkan password"

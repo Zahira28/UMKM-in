@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ApiError } from '@/src/lib/apiClient';
 import { AuthShell, GoogleSignInButton, registerSchema, useRegisterMutation, type RegisterValues } from '@/src/modules/auth';
-import { FormError, SubmitButton, TextField } from '@/src/components/shared/FormField';
+import { FormError, PasswordField, SubmitButton, TextField } from '@/src/components/shared/FormField';
 
 export default function SignupPage() {
   const router = useRouter();
@@ -35,18 +35,16 @@ export default function SignupPage() {
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         <TextField id="fullName" label="Nama lengkap" autoComplete="name" placeholder="Nama lengkapmu" error={errors.fullName?.message} {...form.register('fullName')} />
         <TextField id="email" type="email" label="Email" autoComplete="email" placeholder="nama@email.com" error={errors.email?.message} {...form.register('email')} />
-        <TextField
+        <PasswordField
           id="password"
-          type="password"
           label="Password"
           autoComplete="new-password"
           placeholder="Minimal 8 karakter"
           error={errors.password?.message}
           {...form.register('password')}
         />
-        <TextField
+        <PasswordField
           id="confirmPassword"
-          type="password"
           label="Konfirmasi password"
           autoComplete="new-password"
           placeholder="Ulangi password"
