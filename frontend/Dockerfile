@@ -12,7 +12,9 @@ COPY . .
 
 # Variabel NEXT_PUBLIC_* ditanam saat build, jadi dikirim sebagai build arg.
 ARG NEXT_PUBLIC_API_URL=""
+ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID=""
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
+    NEXT_PUBLIC_GOOGLE_CLIENT_ID=$NEXT_PUBLIC_GOOGLE_CLIENT_ID \
     NEXT_TELEMETRY_DISABLED=1
 
 RUN mkdir -p public && npm run build

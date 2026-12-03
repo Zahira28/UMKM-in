@@ -16,6 +16,21 @@ Perkiraan RAM (hasil uji lokal): sekitar 2,2 GB saat AI memproses foto (photo-en
 
 ---
 
+## Sebelum mulai: yang perlu disiapkan
+
+Kalau yang deploy bukan pemegang akun, minta hal ini lebih dulu ke Ancung:
+
+| Kebutuhan | Dari mana | Catatan |
+|---|---|---|
+| Akses SSH ke VM DTETI | Asisten praktikum | Kunci SSH publik yang didaftarkan saat VM dibuat |
+| Isi `.env` (R2, Resend, Gemini, Google Client ID) | Ancung | Kirim lewat chat pribadi atau password manager, **jangan** di grup atau di repo |
+| Akses DNS `umkmin.site` | Ancung (akun Cloudflare) | Atau kirim IP publik VM ke Ancung, nanti dia yang mengisi record DNS |
+| Domain terdaftar di Google Console | Ancung | Tambahkan `https://umkmin.site` di **Authorized JavaScript origins** agar tombol Masuk dengan Google muncul |
+
+`POSTGRES_PASSWORD` dan `JWT_SECRET` dibuat sendiri di VM (lihat langkah 4), tidak perlu diminta.
+
+---
+
 ## 1. Buat VM
 
 ### Azure DTETI (untuk presentasi)
@@ -35,6 +50,37 @@ Ikuti batasan dari asisten praktikum:
 ### Latihan: Azure for Students
 
 Klaim kredit di <https://azure.microsoft.com/free/students> dengan email `@365.ugm.ac.id`, lalu buat VM dengan spesifikasi yang sama seperti di atas.
+
+### Latihan atau cadangan: AWS Free Plan
+
+Daftar di <https://aws.amazon.com/free> (perlu kartu debit/kredit untuk verifikasi; akun Free Plan otomatis nonaktif saat kredit $200 habis, jadi tidak ada tagihan). Lalu buka **EC2 → Launch instance**:
+
+| Setelan | Isi |
+|---|---|
+| Region (pojok kanan atas) | Region yang terkunci di *project* akun (lihat AWS Settings), mis. Sydney `ap-southeast-2`. Kalau bebas memilih: Singapore `ap-southeast-1` (Jakarta perlu diaktifkan dulu karena region *opt-in*) |
+| Name | `umkmin` |
+| AMI | Ubuntu Server 24.04 LTS |
+| Instance type | `m7i-flex.large` (2 vCPU, 8 GB, berlabel *Free tier eligible*). Cadangan: `c7i-flex.large` (4 GB) |
+| Key pair | **Create new key pair**, tipe RSA, format `.pem`; simpan filenya |
+| Network settings | Centang **Allow SSH**, **Allow HTTPS**, **Allow HTTP** from the internet |
+| Storage | 30 GiB gp3 |
+
+> Jangan pilih `t3.micro`/`t3.small`: RAM 1–2 GB tidak cukup untuk AI Studio.
+
+Setelah instance *Running*:
+
+1. **Elastic IP:** EC2 → Elastic IPs → **Allocate**, lalu **Associate** ke instance `umkmin`. IP ini yang dipakai di langkah 2, dan tidak berubah walau instance di-stop.
+2. **SSH dari Windows (PowerShell):**
+
+   ```powershell
+   icacls .\umkmin.pem /inheritance:r /grant:r "$(whoami):R"
+   ssh -i .\umkmin.pem ubuntu@<Elastic IP>
+   ```
+
+   User default AMI Ubuntu adalah `ubuntu`.
+3. Lanjutkan ke langkah 2 di bawah.
+
+Selesai latihan: **Stop** instance (bisa dinyalakan lagi) atau **Terminate** + **Release** Elastic IP (hapus permanen) supaya kredit tidak terpakai.
 
 ## 2. Arahkan domain ke VM (Cloudflare)
 
@@ -95,6 +141,20 @@ curl https://api.umkmin.site/api/health
 
 Buka `https://umkmin.site` dan `https://api.umkmin.site/swagger` di browser.
 
+
+## 6. Cek setelah jalan
+
+Lakukan berurutan di `https://umkmin.site`, sebaiknya juga dari HP:
+
+1. `docker compose ps` menunjukkan kelima service `running` (atau `healthy`).
+2. `https://api.umkmin.site/api/health` menjawab OK, dan halaman Beranda terbuka dengan gembok HTTPS.
+3. Daftar akun baru: kode OTP masuk ke email (cek folder spam).
+4. Lengkapi profil toko, lalu unggah produk dengan foto asli.
+5. Jadikan foto studio (AI Studio) dan perbaiki deskripsi dengan AI. Foto pertama bisa lebih lama karena model AI baru diunduh.
+6. Dari akun kedua: suka, komentar, ikuti toko, dan tombol Pesan membuka WhatsApp.
+
+Database baru masih kosong. Isi beberapa produk contoh dengan foto asli sebelum presentasi supaya feed tidak kosong.
+
 ## Operasional
 
 | Kebutuhan | Perintah |
@@ -109,7 +169,7 @@ Buka `https://umkmin.site` dan `https://api.umkmin.site/swagger` di browser.
 
 ## Troubleshooting
 
-- **HTTPS gagal / sertifikat tidak terbit:** pastikan record DNS sudah mengarah ke IP VM (`nslookup umkmin.site`), proxy Cloudflare dalam mode **DNS only**, dan port 80/443 terbuka di NSG. Lihat `docker compose logs caddy`.
+- **HTTPS gagal / sertifikat tidak terbit:** pastikan record DNS sudah mengarah ke IP VM (`nslookup umkmin.site`), proxy Cloudflare dalam mode **DNS only**, dan port 80/443 terbuka di NSG (Azure) atau security group (AWS). Lihat `docker compose logs caddy`.
 - **Backend terus restart:** biasanya password database salah atau `.env` belum lengkap. Lihat `docker compose logs backend`.
 - **AI terlalu lambat atau kehabisan RAM:** ganti `ENHANCER_MODEL=u2netp` di `.env`, lalu `docker compose up -d photo-enhancer`.
 - **Upload gambar mengembalikan 503:** variabel `R2_*` di `.env` belum diisi.
