@@ -18,8 +18,10 @@ func SetupRoutes(
 	aiHandler *AIHandler,
 	userHandler *UserHandler,
 	jwtSecret string,
+	userFinder middleware.UserFinder,
 ) {
 	api := app.Group("/api/v1")
+	protected := middleware.Protected(jwtSecret, userFinder)
 
 	// Auth routes
 	auth := api.Group("/auth")
@@ -30,7 +32,7 @@ func SetupRoutes(
 	auth.Post("/google", authHandler.GoogleAuth)
 
 	// Protected profile routes
-	authProtected := auth.Group("", middleware.Protected(jwtSecret))
+	authProtected := auth.Group("", protected)
 	authProtected.Get("/profile", authHandler.GetProfile)
 	authProtected.Put("/profile", authHandler.UpdateProfile)
 	authProtected.Get("/me", authHandler.GetProfile)
@@ -52,7 +54,7 @@ func SetupRoutes(
 	products.Get("/:id/whatsapp-order", whatsAppHandler.GenerateOrderLink)
 
 	// Protected product routes (Create, Update, Delete)
-	productsProtected := products.Group("", middleware.Protected(jwtSecret))
+	productsProtected := products.Group("", protected)
 	productsProtected.Post("", productHandler.CreateProduct)
 	productsProtected.Put("/:id", productHandler.UpdateProduct)
 	productsProtected.Delete("/:id", productHandler.DeleteProduct)
@@ -63,22 +65,22 @@ func SetupRoutes(
 	productsProtected.Post("/:id/react", likeHandler.ToggleLike)
 
 	// Comment management (Protected - Edit & Delete)
-	commentsProtected := api.Group("/comments", middleware.Protected(jwtSecret))
+	commentsProtected := api.Group("/comments", protected)
 	commentsProtected.Put("/:id", commentHandler.UpdateComment)
 	commentsProtected.Delete("/:id", commentHandler.DeleteComment)
 
 	// Media upload (Protected)
-	api.Post("/upload", middleware.Protected(jwtSecret), uploadHandler.UploadImage)
+	api.Post("/upload", protected, uploadHandler.UploadImage)
 
 	// Public user profile & follow
 	users := api.Group("/users")
 	users.Get("/:username", middleware.OptionalAuth(jwtSecret), userHandler.GetPublicProfile)
 	users.Get("/:username/followers", userHandler.GetFollowers)
 	users.Get("/:username/following", userHandler.GetFollowing)
-	users.Post("/:username/follow", middleware.Protected(jwtSecret), userHandler.ToggleFollow)
+	users.Post("/:username/follow", protected, userHandler.ToggleFollow)
 
 	// AI Creative Studio (Protected, memakai kredit AI)
-	aiProtected := api.Group("/ai", middleware.Protected(jwtSecret))
+	aiProtected := api.Group("/ai", protected)
 	aiProtected.Post("/generate-copywriting", aiHandler.GenerateCopywriting)
 	aiProtected.Post("/studio-inpainting", aiHandler.GenerateStudioPhoto)
 }

@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { clearToken, setToken, useIsClient, useToken } from '@/src/lib/authToken';
 import type { CurrentUser } from '../schemas/auth.schema';
+import { markLoggedOutByUser } from '../logoutFlag';
 import { getMe, googleAuth, login, register, resendOtp, updateProfile, verifyOtp, type UpdateProfileInput } from './auth.api';
 
 export const authKeys = {
@@ -36,6 +37,8 @@ export function useCurrentUser() {
 function useStoreSession() {
   const queryClient = useQueryClient();
   return ({ token, user }: { token: string; user: CurrentUser }) => {
+    // Buang cache akun sebelumnya (status suka, ikuti) sebelum memakai akun baru.
+    queryClient.clear();
     setToken(token);
     queryClient.setQueryData(authKeys.me(), user);
   };
@@ -70,7 +73,11 @@ export function useUpdateProfileMutation() {
     mutationFn: (input: UpdateProfileInput) => updateProfile(input),
     onSuccess: (user) => {
       queryClient.setQueryData(authKeys.me(), user);
-      return queryClient.invalidateQueries({ queryKey: ['users'] });
+      // Nama, foto, dan kota toko juga tampil di kartu produk.
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['users'] }),
+        queryClient.invalidateQueries({ queryKey: ['products'] }),
+      ]);
     },
   });
 }
@@ -78,7 +85,8 @@ export function useUpdateProfileMutation() {
 export function useLogout() {
   const queryClient = useQueryClient();
   return () => {
+    markLoggedOutByUser();
     clearToken();
-    queryClient.removeQueries({ queryKey: authKeys.all });
+    queryClient.clear();
   };
 }

@@ -1,13 +1,11 @@
 import { Suspense } from 'react';
 import { DiscoverView } from '@/src/modules/products';
+import { PageHeader } from '@/src/components/shared/PageHeader';
 
 export default function DiscoverPage() {
   return (
-    <div className="flex flex-1 flex-col gap-8 max-w-6xl w-full mx-auto">
-      <div>
-        <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Temukan yang lokal</h1>
-        <p className="text-sm text-gray-500 mt-1">Produk unik dan cerita baru dari pelaku UMKM di sekitarmu.</p>
-      </div>
+    <div className="flex flex-1 flex-col gap-6">
+      <PageHeader title="Jelajahi" description="Cari produk dari toko UMKM berdasarkan nama atau kategori." />
       <Suspense>
         <DiscoverView />
       </Suspense>

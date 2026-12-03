@@ -7,6 +7,7 @@ import { Loader2, MapPin } from 'lucide-react';
 import { toast } from 'sonner';
 import PostCard from '@/src/components/feed/PostCard';
 import { EmptyState, ErrorState, Skeleton } from '@/src/components/shared/PageStates';
+import { Button, buttonClass } from '@/src/components/shared/Button';
 import { useCurrentUser } from '@/src/modules/auth';
 import { useProductsInfiniteQuery } from '../api/useProducts';
 import { LoadMoreButton } from './LoadMoreButton';
@@ -71,8 +72,8 @@ export function ProductFeed() {
   };
 
   const tabClass = (active: boolean) =>
-    `inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
-      active ? 'bg-[#0d6e42] text-white shadow-xs' : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
+    `inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold transition-colors pointer-coarse:h-10 ${
+      active ? 'bg-white text-ink shadow-[0_1px_2px_rgba(27,29,25,0.08)]' : 'text-muted hover:text-ink'
     }`;
 
   let content: ReactNode;
@@ -81,13 +82,16 @@ export function ProductFeed() {
       <div role="status" aria-busy="true" className="space-y-6">
         <span className="sr-only">Memuat feed…</span>
         {[0, 1].map((i) => (
-          <div key={i} className="max-w-2xl mx-auto bg-white rounded-2xl border border-gray-100 p-4 space-y-4">
-            <div className="flex items-center gap-3">
-              <Skeleton className="w-10 h-10 !rounded-full" />
-              <Skeleton className="h-4 w-40" />
+          <div key={i} className="mx-auto w-full max-w-xl overflow-hidden rounded-2xl border border-line bg-white">
+            <div className="flex items-center gap-3 px-4 py-3">
+              <Skeleton className="size-9 !rounded-full" />
+              <Skeleton className="h-3.5 w-36" />
             </div>
-            <Skeleton className="aspect-square w-full" />
-            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="aspect-square w-full !rounded-none" />
+            <div className="space-y-2 p-4">
+              <Skeleton className="h-4 w-2/3" />
+              <Skeleton className="h-3.5 w-full" />
+            </div>
           </div>
         ))}
       </div>
@@ -107,18 +111,18 @@ export function ProductFeed() {
           }
           action={
             isNearest ? (
-              <button type="button" onClick={showLatest} className="text-sm font-bold text-[#0d6e42] hover:underline">
+              <Button variant="secondary" size="sm" onClick={showLatest}>
                 Lihat produk terbaru
-              </button>
+              </Button>
             ) : (
-              <Link href="/create" className="text-sm font-bold text-[#0d6e42] hover:underline">
+              <Link href="/create" className={buttonClass({ size: 'sm' })}>
                 Unggah produk
               </Link>
             )
           }
         />
       ) : (
-        <div className="space-y-6">
+        <div className="content-enter space-y-6">
           {products.map((product) => (
             <PostCard key={product.id} product={product} />
           ))}
@@ -133,7 +137,8 @@ export function ProductFeed() {
 
   return (
     <div className="flex flex-1 flex-col gap-6">
-      <div className="max-w-2xl w-full mx-auto flex gap-2" role="tablist" aria-label="Urutan feed">
+      <div className="mx-auto w-full max-w-xl">
+      <div className="inline-flex gap-1 rounded-xl bg-black/[0.05] p-1" role="tablist" aria-label="Urutan feed">
         <button type="button" role="tab" aria-selected={!isNearest} onClick={showLatest} className={tabClass(!isNearest)}>
           Terbaru
         </button>
@@ -145,9 +150,10 @@ export function ProductFeed() {
           disabled={isLocating}
           className={tabClass(isNearest)}
         >
-          {isLocating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <MapPin className="w-3.5 h-3.5" />}
+          {isLocating ? <Loader2 className="size-3.5 animate-spin" /> : <MapPin className="size-3.5" />}
           Terdekat
         </button>
+      </div>
       </div>
       {content}
     </div>

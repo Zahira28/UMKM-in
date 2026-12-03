@@ -1,17 +1,11 @@
 'use client';
 
-import { useEffect, type ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
-import { AuthShell, ProfileForm, useCurrentUser } from '@/src/modules/auth';
+import type { ReactNode } from 'react';
+import { AuthShell, ProfileForm, useRedirectGuest } from '@/src/modules/auth';
 import { ErrorState, Skeleton } from '@/src/components/shared/PageStates';
 
 export default function OnboardingPage() {
-  const router = useRouter();
-  const { user, isLoggedIn, isReady, query } = useCurrentUser();
-
-  useEffect(() => {
-    if (isReady && !isLoggedIn) router.replace('/login');
-  }, [isReady, isLoggedIn, router]);
+  const { user, isLoggedIn, isReady, query } = useRedirectGuest('/onboarding');
 
   let content: ReactNode;
   if (user) content = <ProfileForm key={user.id} user={user} />;
@@ -27,7 +21,7 @@ export default function OnboardingPage() {
     );
 
   return (
-    <AuthShell title="Lengkapi profilmu" subtitle="Bantu komunitas mengenal tokomu lebih dekat.">
+    <AuthShell title="Profil toko" subtitle="Lengkapi profil agar pembeli bisa mengenal dan menghubungi tokomu.">
       {content}
     </AuthShell>
   );

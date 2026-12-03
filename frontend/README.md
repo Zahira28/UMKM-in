@@ -65,3 +65,20 @@ Buka peramban di http://localhost:3000 untuk melihat tampilan aplikasi.
 - npm run build : Melakukan kompilasi dan optimasi aplikasi untuk tahap produksi.
 - npm run start : Menjalankan server aplikasi hasil kompilasi produksi.
 - npm run lint : Memeriksa standar penulisan kode menggunakan ESLint.
+
+## Motion
+
+Aturan: semakin sering sesuatu dilihat, semakin sedikit geraknya. Hanya `transform` dan `opacity` yang dianimasikan.
+
+- Token di `app/globals.css`: `ease-out` (masuk dan respons), `ease-in-out` (pindah posisi), `ease-drawer` (sheet). Tidak memakai `ease-in` atau efek pantul.
+- Durasi: tekan 150 ms, menu 150 ms, masuk 200 ms, bottom sheet 300 ms.
+- Tekan: tombol mengecil ke 0,97 sampai 0,98 (`Button`). Hover hanya untuk mouse.
+- Kelas siap pakai: `content-enter` (fade + naik 8 px), `dialog-enter`/`overlay-enter` (modal; di ponsel jadi sheet dari bawah), `menu-enter` (tumbuh dari pemicu), `count-pop` (angka suka/komentar yang berubah).
+- Skeleton berkilau pelan lalu berganti ke konten dengan fade. Konten yang sudah dimuat tampil langsung.
+- `prefers-reduced-motion`: fade dan warna tetap, gerak dan skala hilang.
+
+| Momen | Seberapa sering | Gerak |
+|---|---|---|
+| Suka, komentar, pindah tab | Sangat sering | Tekan dan crossfade saja |
+| Buka detail, komentar, hapus | Sering | Modal masuk 200 ms (sheet 300 ms di ponsel) |
+| Hasil AI Studio dan saran deskripsi AI | Kadang | Hasil memudar masuk 200 ms |

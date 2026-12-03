@@ -47,7 +47,8 @@ type UpdateProfileRequest struct {
 	Username      string   `json:"username"`
 	FullName      string   `json:"full_name"`
 	PhoneNumber   string   `json:"phone_number"`
-	Bio           string   `json:"bio"`
+	// Pointer agar bio bisa dikosongkan: nil = tidak diubah, "" = dihapus.
+	Bio           *string  `json:"bio"`
 	AvatarURL     string   `json:"avatar_url"`
 	City          string   `json:"city"`
 	AddressDetail string   `json:"address_detail"`
@@ -470,8 +471,8 @@ func (s *authService) UpdateProfile(userID uuid.UUID, req UpdateProfileRequest) 
 	if req.PhoneNumber != "" {
 		user.PhoneNumber = strings.TrimSpace(req.PhoneNumber)
 	}
-	if req.Bio != "" {
-		user.Bio = req.Bio
+	if req.Bio != nil {
+		user.Bio = strings.TrimSpace(*req.Bio)
 	}
 	if req.AvatarURL != "" {
 		user.AvatarURL = req.AvatarURL

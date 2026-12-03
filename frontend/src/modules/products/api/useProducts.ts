@@ -124,7 +124,9 @@ export function useCreateProductMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: ProductInput) => createProduct(input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: productKeys.all }),
+    // Jumlah produk di profil toko juga berubah.
+    onSuccess: () =>
+      Promise.all([queryClient.invalidateQueries({ queryKey: productKeys.all }), queryClient.invalidateQueries({ queryKey: ['users'] })]),
   });
 }
 
@@ -142,7 +144,10 @@ export function useDeleteProductMutation() {
     mutationFn: (id: string) => deleteProduct(id),
     onSuccess: (_data, id) => {
       queryClient.removeQueries({ queryKey: productKeys.detail(id) });
-      return queryClient.invalidateQueries({ queryKey: productKeys.lists() });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: productKeys.lists() }),
+        queryClient.invalidateQueries({ queryKey: ['users'] }),
+      ]);
     },
   });
 }

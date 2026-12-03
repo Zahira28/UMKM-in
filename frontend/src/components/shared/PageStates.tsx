@@ -3,6 +3,7 @@
 import type { ComponentType, ReactNode } from 'react';
 import { AlertCircle, Inbox, Lock, RotateCw, WifiOff } from 'lucide-react';
 import { ApiError } from '@/src/lib/apiClient';
+import { Button } from './Button';
 
 type Layout = 'page' | 'section';
 
@@ -12,7 +13,7 @@ const fill: Record<Layout, string> = {
 };
 
 export function Skeleton({ className = '' }: { className?: string }) {
-  return <div aria-hidden className={`skeleton rounded-2xl ${className}`} />;
+  return <div aria-hidden className={`skeleton rounded-xl ${className}`} />;
 }
 
 type StateProps = {
@@ -25,13 +26,15 @@ type StateProps = {
   role?: 'alert';
 };
 
-function StateFrame({ icon: Icon, iconClassName = 'text-gray-400', title, description, action, layout = 'page', role }: StateProps) {
+function StateFrame({ icon: Icon, iconClassName = 'text-muted', title, description, action, layout = 'page', role }: StateProps) {
   return (
-    <div role={role} className={`${fill[layout]} items-center justify-center gap-3 p-6 text-center`}>
-      <Icon className={`size-9 ${iconClassName}`} aria-hidden />
-      <div className="max-w-md space-y-1">
-        <p className="font-bold text-gray-900">{title}</p>
-        {description && <p className="text-sm text-gray-500 leading-relaxed">{description}</p>}
+    <div role={role} className={`${fill[layout]} items-center justify-center gap-4 p-6 text-center`}>
+      <span className="grid size-12 place-items-center rounded-full bg-white ring-1 ring-line">
+        <Icon className={`size-5 ${iconClassName}`} aria-hidden />
+      </span>
+      <div className="max-w-sm space-y-1">
+        <p className="font-semibold">{title}</p>
+        {description && <p className="text-sm leading-relaxed text-muted">{description}</p>}
       </div>
       {action}
     </div>
@@ -40,14 +43,10 @@ function StateFrame({ icon: Icon, iconClassName = 'text-gray-400', title, descri
 
 export function RetryButton({ onRetry }: { onRetry: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onRetry}
-      className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs font-bold text-gray-800 transition-colors hover:bg-gray-50"
-    >
+    <Button variant="secondary" size="sm" onClick={onRetry}>
       <RotateCw className="size-4" aria-hidden />
       Coba lagi
-    </button>
+    </Button>
   );
 }
 

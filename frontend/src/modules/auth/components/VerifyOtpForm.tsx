@@ -71,7 +71,7 @@ export function VerifyOtpForm() {
           autoComplete="one-time-code"
           maxLength={6}
           placeholder="123456"
-          className="tracking-[0.4em] font-bold text-center text-lg"
+          className="text-center text-lg font-semibold tracking-[0.5em]"
           error={errors.otpCode?.message}
           {...form.register('otpCode')}
         />
@@ -81,20 +81,20 @@ export function VerifyOtpForm() {
         </SubmitButton>
       </form>
 
-      <div className="space-y-2 text-center text-xs text-gray-600">
+      <div className="space-y-2 text-center text-xs text-muted">
         <p>
           Tidak menerima kode? Periksa folder spam, atau{' '}
           <button
             type="button"
             onClick={handleResend}
             disabled={cooldown > 0 || resendMutation.isPending}
-            className="text-[#138a53] font-bold hover:underline disabled:text-gray-400 disabled:no-underline"
+            className="font-semibold text-ink underline underline-offset-2 hover:text-brand disabled:text-muted disabled:no-underline"
           >
             {resendMutation.isPending ? 'mengirim…' : cooldown > 0 ? `kirim ulang dalam ${cooldown} detik` : 'kirim ulang kode'}
           </button>
         </p>
         <p>
-          <Link href="/login" className="text-[#138a53] font-bold hover:underline">
+          <Link href="/login" className="font-semibold text-ink underline underline-offset-2 hover:text-brand">
             Kembali ke halaman masuk
           </Link>
         </p>

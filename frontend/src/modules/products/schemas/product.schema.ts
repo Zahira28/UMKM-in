@@ -5,15 +5,30 @@ import { z } from 'zod';
  * ("...deskripsi\n\n#a #b"). Dua helper ini memisah dan menggabungkannya kembali.
  */
 export function splitHashtags(description: string): { caption: string; hashtags: string[] } {
+  const isTag = (t: string) => /^#[\p{L}\p{N}_]+$/u.test(t);
   const lines = description.trimEnd().split('\n');
   const hashtags: string[] = [];
+  // Baris terakhir yang seluruhnya hashtag.
   while (lines.length > 0) {
     const tokens = lines[lines.length - 1].trim().split(/\s+/).filter(Boolean);
-    if (tokens.length === 0 || !tokens.every((t) => /^#[\p{L}\p{N}_]+$/u.test(t))) break;
+    if (tokens.length === 0 || !tokens.every(isTag)) break;
     hashtags.unshift(...tokens);
     lines.pop();
   }
-  return { caption: lines.join('\n').trim(), hashtags };
+  // Hashtag yang menempel di akhir kalimat terakhir ("...pengawet. #kue #jogja").
+  if (lines.length > 0) {
+    const tokens = lines[lines.length - 1].trimEnd().split(/(\s+)/);
+    const trailing: string[] = [];
+    while (tokens.length > 0 && (isTag(tokens[tokens.length - 1]) || /^\s*$/.test(tokens[tokens.length - 1]))) {
+      const t = tokens.pop() as string;
+      if (isTag(t)) trailing.unshift(t);
+    }
+    if (trailing.length > 0 && tokens.join('').trim()) {
+      lines[lines.length - 1] = tokens.join('');
+      hashtags.unshift(...trailing);
+    }
+  }
+  return { caption: lines.join('\n').trim(), hashtags: Array.from(new Set(hashtags)) };
 }
 
 export function joinHashtags(caption: string, hashtags: string[]): string {

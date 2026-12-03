@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Upload, Sparkles, Wand2, X, Loader2 } from 'lucide-react';
+import { Upload, Sparkles, Wand2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import AICreativeStudioModal from '@/src/components/ai/AICreativeStudioModal';
 import AICaptionPreview from '@/src/components/ai/AICaptionPreview';
 import { useImproveCaptionPreview } from '@/src/hooks/useImproveCaptionPreview';
-import { FieldShell, FormError, TextAreaField, TextField } from '@/src/components/shared/FormField';
+import { FieldShell, FormError, TextAreaField, TextField, borderClass } from '@/src/components/shared/FormField';
+import { Button } from '@/src/components/shared/Button';
 import { NumberInput } from '@/src/components/shared/NumberInput';
 import { useCategoriesQuery, useCreateProductMutation, useUpdateProductMutation, useUploadImageMutation } from '../api/useProducts';
 import { PRODUCT_UNITS, joinHashtags, productFormSchema, type Product, type ProductFormValues } from '../schemas/product.schema';
@@ -134,69 +135,69 @@ export function ProductForm({ product }: { product?: Product }) {
 
   return (
     <>
-      <form onSubmit={onSubmit} noValidate className="bg-white rounded-3xl p-6 md:p-8 border border-gray-100 shadow-sm space-y-6">
-        {/* Gambar produk */}
-        <div className="space-y-3">
-          <p className="text-sm font-bold text-gray-900">Foto produk</p>
-          <input
-            type="file"
-            ref={fileInputRef}
-            onChange={handleImagePick}
-            accept={IMAGE_TYPES.join(',')}
-            className="hidden"
-            aria-label="Pilih foto produk"
-          />
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className={`w-full bg-[#f6f8f5] border-2 border-dashed rounded-2xl p-4 text-center transition-colors group relative overflow-hidden min-h-[220px] flex flex-col items-center justify-center ${
-              imageError ? 'border-red-300' : 'border-gray-200 hover:border-[#0d6e42]'
-            }`}
-          >
-            {previewUrl ? (
-              <div className="relative w-full aspect-square max-h-80 rounded-xl overflow-hidden">
-                <img src={previewUrl} alt="Pratinjau foto produk" className="w-full h-full object-contain bg-white" />
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-bold">
-                  Klik untuk mengganti foto
-                </div>
+      <form onSubmit={onSubmit} noValidate className="space-y-8">
+        <section className="space-y-3">
+          <h2 className="text-[15px] font-semibold">Foto produk</h2>
+          <input type="file" ref={fileInputRef} onChange={handleImagePick} accept={IMAGE_TYPES.join(',')} className="hidden" aria-label="Pilih foto produk" />
+
+          {previewUrl ? (
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+              <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-line bg-white sm:w-64">
+                <img key={previewUrl} src={previewUrl} alt="Pratinjau foto produk" className="content-enter size-full object-contain" />
+                {image.studioImageUrl && (
+                  <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-1 text-[11px] font-semibold backdrop-blur">
+                    <Sparkles className="size-3 text-brand" aria-hidden />
+                    Foto studio AI
+                  </span>
+                )}
               </div>
-            ) : (
-              <span className="space-y-2">
-                <span className="w-12 h-12 rounded-full bg-[#e6f4ea] text-[#0d6e42] flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
-                  <Upload className="w-6 h-6" />
-                </span>
-                <span className="block text-sm font-bold text-gray-900">Unggah foto</span>
-                <span className="block text-xs text-gray-400">JPG, PNG, atau WebP, maksimal 5 MB</span>
+              <div className="flex flex-col gap-2 sm:pt-1">
+                <Button
+                  variant={image.studioImageUrl ? 'secondary' : 'primary'}
+                  onClick={() => setAiStudioOpen(true)}
+                  disabled={!image.file || !image.localUrl}
+                >
+                  <Sparkles className="size-4" />
+                  {image.studioImageUrl && image.file ? 'Ganti latar studio' : 'Jadikan foto studio'}
+                </Button>
+                <Button variant="secondary" onClick={() => fileInputRef.current?.click()}>
+                  <Upload className="size-4" />
+                  Ganti foto
+                </Button>
+                <p className="max-w-56 text-xs leading-relaxed text-muted">
+                  {image.file
+                    ? 'AI menghapus latar foto dan menggantinya dengan latar studio.'
+                    : 'Pilih foto baru untuk memakai foto studio AI.'}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className={`group flex min-h-56 w-full flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-white p-6 text-center transition-colors duration-150 ${
+                imageError ? 'border-red-400' : 'border-[#cfcfc8] hover:border-brand hover:bg-brand-soft/40'
+              }`}
+            >
+              <span className="grid size-11 place-items-center rounded-full bg-brand-soft text-brand transition-transform duration-200 ease-out group-hover:-translate-y-0.5">
+                <Upload className="size-5" />
               </span>
-            )}
-          </button>
+              <span className="space-y-0.5">
+                <span className="block text-sm font-semibold">Pilih foto produk</span>
+                <span className="block text-xs text-muted">JPG, PNG, atau WebP, maksimal 5 MB</span>
+              </span>
+            </button>
+          )}
           {imageError && (
-            <p role="alert" className="text-xs font-medium text-red-600">
+            <p role="alert" className="text-xs text-red-600">
               {imageError}
             </p>
           )}
-
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setAiStudioOpen(true)}
-              disabled={!image.file || !image.localUrl}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 hover:border-[#0d6e42] text-gray-800 rounded-xl text-xs font-bold transition-all hover:bg-gray-50 shadow-2xs disabled:opacity-50 disabled:hover:border-gray-200 disabled:hover:bg-white"
-            >
-              <Sparkles className="w-4 h-4 text-[#0d6e42]" />
-              {image.studioImageUrl && image.file ? 'Ubah latar studio' : 'Jadikan foto studio dengan AI'}
-            </button>
-            {!image.file && (
-              <span className="text-[11px] text-gray-400">
-                {isEdit ? 'Pilih foto baru untuk memakai AI Studio' : 'Pilih foto dulu untuk memakai AI Studio'}
-              </span>
-            )}
-          </div>
-        </div>
+        </section>
 
         {/* Informasi produk */}
-        <div className="space-y-5 pt-2 border-t border-gray-100">
-          <h3 className="text-sm font-bold text-gray-900 pt-4">Informasi produk</h3>
+        <section className="space-y-5 border-t border-line pt-8">
+          <h2 className="text-[15px] font-semibold">Informasi produk</h2>
 
           <TextField id="name" label="Nama produk" placeholder="Contoh: Cookies gula aren" error={errors.name?.message} {...form.register('name')} />
 
@@ -212,9 +213,7 @@ export function ProductForm({ product }: { product?: Product }) {
                   onBlur={field.onBlur}
                   disabled={categoriesQuery.isPending}
                   aria-invalid={!!errors.categoryId}
-                  className={`w-full bg-white border rounded-2xl px-4 py-3 text-sm text-gray-900 focus:outline-none focus:ring-1 transition-all ${
-                    errors.categoryId ? 'border-red-400 focus:ring-red-500' : 'border-gray-200 focus:border-[#0d6e42] focus:ring-[#0d6e42]'
-                  }`}
+                  className={`h-11 w-full appearance-none rounded-xl border bg-white bg-[url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b6e66' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")] bg-[position:right_0.85rem_center] bg-no-repeat pr-10 pl-3.5 text-sm transition-colors focus:outline-none disabled:bg-canvas ${borderClass(errors.categoryId?.message)}`}
                 >
                   <option value="">{categoriesQuery.isPending ? 'Memuat kategori…' : 'Pilih kategori'}</option>
                   {categoriesQuery.data?.map((c) => (
@@ -224,7 +223,7 @@ export function ProductForm({ product }: { product?: Product }) {
                   ))}
                 </select>
                 {categoriesQuery.isError && (
-                  <button type="button" onClick={() => categoriesQuery.refetch()} className="text-xs font-semibold text-[#0d6e42] hover:underline">
+                  <button type="button" onClick={() => categoriesQuery.refetch()} className="text-xs font-semibold underline underline-offset-2">
                     Kategori gagal dimuat, coba lagi
                   </button>
                 )}
@@ -232,7 +231,7 @@ export function ProductForm({ product }: { product?: Product }) {
             )}
           />
 
-          <div className="grid grid-cols-1 sm:grid-cols-[2fr_1fr] gap-4">
+          <div className="grid grid-cols-[1.6fr_1fr] gap-3">
           <Controller
             control={form.control}
             name="price"
@@ -257,9 +256,7 @@ export function ProductForm({ product }: { product?: Product }) {
               <select
                 id="unit"
                 aria-invalid={!!errors.unit}
-                className={`w-full bg-white border rounded-xl px-4 py-3 text-sm text-gray-900 focus:outline-none focus:ring-1 transition-all ${
-                  errors.unit ? 'border-red-400 focus:ring-red-500' : 'border-gray-200 focus:border-[#0d6e42] focus:ring-[#0d6e42]'
-                }`}
+                className={`h-11 w-full appearance-none rounded-xl border bg-white bg-[url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b6e66' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")] bg-[position:right_0.85rem_center] bg-no-repeat pr-10 pl-3.5 text-sm transition-colors focus:outline-none disabled:bg-canvas ${borderClass(errors.unit?.message)}`}
                 {...form.register('unit')}
               >
                 <option value="">Pilih satuan</option>
@@ -285,30 +282,31 @@ export function ProductForm({ product }: { product?: Product }) {
             {hashtags.length > 0 && (
               <div className="flex flex-wrap gap-1.5" aria-label="Hashtag">
                 {hashtags.map((tag) => (
-                  <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-[#e6f4ea] pl-2.5 pr-1 py-0.5 text-xs font-semibold text-[#0d6e42]">
+                  <span key={tag} className="content-enter inline-flex items-center gap-1 rounded-full border border-line bg-white py-0.5 pr-1 pl-2.5 text-xs font-medium">
                     {tag}
                     <button
                       type="button"
                       onClick={() => setHashtags((prev) => prev.filter((t) => t !== tag))}
                       aria-label={`Hapus ${tag}`}
-                      className="rounded-full p-0.5 hover:bg-[#0d6e42]/10"
+                      className="grid size-5 place-items-center rounded-full text-muted hover:bg-black/[0.06] hover:text-ink"
                     >
-                      <X className="w-3 h-3" />
+                      <X className="size-3" />
                     </button>
                   </span>
                 ))}
               </div>
             )}
 
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => generatePreview(getCaptionInput())}
+              pending={isImproving && !aiPreview}
               disabled={isImproving || !description.trim()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 hover:border-[#0d6e42] text-gray-800 rounded-xl text-xs font-bold transition-all hover:bg-gray-50 shadow-2xs disabled:opacity-50 disabled:hover:border-gray-200 disabled:hover:bg-white"
             >
-              {isImproving ? <Loader2 className="w-4 h-4 animate-spin text-[#0d6e42]" /> : <Wand2 className="w-4 h-4 text-[#0d6e42]" />}
-              {isImproving ? 'AI sedang menulis…' : 'Perbaiki deskripsi dengan AI'}
-            </button>
+              {!(isImproving && !aiPreview) && <Wand2 className="size-4 text-brand" />}
+              {isImproving && !aiPreview ? 'AI sedang menulis…' : 'Perbaiki deskripsi dengan AI'}
+            </Button>
 
             {aiPreview && (
               <AICaptionPreview
@@ -321,23 +319,21 @@ export function ProductForm({ product }: { product?: Product }) {
               />
             )}
           </div>
-        </div>
+        </section>
 
-        <div className="pt-2 space-y-3">
+        <div className="space-y-3 border-t border-line pt-6">
           <FormError message={submitError} />
-          <button
-            type="submit"
-            disabled={isSaving}
-            className="w-full py-4 bg-[#0d6e42] hover:bg-[#095432] text-white rounded-2xl font-bold transition-colors shadow-xs text-sm inline-flex items-center justify-center gap-2 disabled:opacity-70"
-          >
-            {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
-            {isUploading ? 'Mengunggah foto…' : saveMutation.isPending ? 'Menyimpan…' : isEdit ? 'Simpan perubahan' : 'Terbitkan produk'}
-          </button>
+          <div className="flex md:justify-end">
+            <Button type="submit" size="lg" pending={isSaving} className="w-full md:w-auto md:min-w-44">
+              {isUploading ? 'Mengunggah foto…' : saveMutation.isPending ? 'Menyimpan…' : isEdit ? 'Simpan perubahan' : 'Terbitkan produk'}
+            </Button>
+          </div>
         </div>
       </form>
 
       {image.file && image.localUrl && (
         <AICreativeStudioModal
+          key={image.localUrl}
           isOpen={aiStudioOpen}
           onClose={() => setAiStudioOpen(false)}
           file={image.file}

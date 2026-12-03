@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Sparkles, Wand2, X, Check, RefreshCw, Loader2 } from 'lucide-react';
+import { Check, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { STUDIO_THEMES, useStudioPhotoMutation, type StudioPhotoResult, type StudioTheme } from '@/src/modules/ai';
 import { formatNumber } from '@/src/lib/format';
+import { Modal } from '../shared/Modal';
+import { Button } from '../shared/Button';
 
 interface AICreativeStudioModalProps {
   isOpen: boolean;
@@ -16,22 +18,26 @@ interface AICreativeStudioModalProps {
   onApply: (result: StudioPhotoResult) => void;
 }
 
+/** Warna contoh untuk tiap tema, hanya sebagai penanda visual di pilihan. */
+const SWATCH: Record<StudioTheme, string> = {
+  white: '#f4f4f2',
+  beige: '#eadfcd',
+  warm: '#e7c9a4',
+  sage: '#c9d5c1',
+  pastel: '#e6d5e6',
+  dark: '#2b2b2b',
+};
+
 export default function AICreativeStudioModal({ isOpen, onClose, file, previewUrl, onApply }: AICreativeStudioModalProps) {
   const [theme, setTheme] = useState<StudioTheme>('white');
-  const [result, setResult] = useState<StudioPhotoResult | null>(null);
+  const [result, setResult] = useState<{ data: StudioPhotoResult; theme: StudioTheme } | null>(null);
   const studio = useStudioPhotoMutation();
-
-  if (!isOpen) return null;
-
-  const handleClose = () => {
-    if (!studio.isPending) onClose();
-  };
 
   const handleGenerate = () => {
     studio.mutate(
       { file, theme },
       {
-        onSuccess: (res) => setResult(res),
+        onSuccess: (data, vars) => setResult({ data, theme: vars.theme }),
         onError: (error) => toast.error(error.message, { action: { label: 'Coba lagi', onClick: handleGenerate } }),
       },
     );
@@ -39,131 +45,91 @@ export default function AICreativeStudioModal({ isOpen, onClose, file, previewUr
 
   const handleApply = () => {
     if (!result) return;
-    onApply(result);
+    onApply(result.data);
     toast.success('Foto studio dipakai');
     onClose();
   };
 
+  // Tema diganti setelah hasil jadi: tawarkan buat ulang, bukan pakai hasil lama.
+  const isStale = !!result && result.theme !== theme;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-      <div className="absolute inset-0" onClick={handleClose} />
-
-      <div
-        role="dialog"
-        aria-labelledby="studio-title"
-        className="relative w-full max-w-3xl bg-white rounded-3xl p-6 md:p-8 shadow-2xl z-10 space-y-6 max-h-[90dvh] overflow-y-auto animate-in zoom-in-95 duration-200"
-      >
-        <div className="flex items-center justify-between border-b border-gray-100 pb-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-[#e6f4ea] text-[#0d6e42] rounded-2xl">
-              <Sparkles className="w-6 h-6" />
-            </div>
-            <div>
-              <h3 id="studio-title" className="text-xl font-extrabold text-gray-900 tracking-tight">
-                AI Studio Foto
-              </h3>
-              <p className="text-xs text-gray-500">Latar foto dihapus otomatis lalu diganti latar studio. Memakai 1 kredit AI.</p>
-            </div>
-          </div>
-          <button
-            onClick={handleClose}
-            aria-label="Tutup AI Studio"
-            className="p-2 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100 transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
+    <Modal
+      open={isOpen}
+      onClose={onClose}
+      size="lg"
+      busy={studio.isPending}
+      title="Foto studio dengan AI"
+      description="Latar foto dihapus lalu diganti latar studio. Setiap pembuatan memakai 1 kredit AI."
+      footer={
+        <div className="flex flex-col gap-2 md:flex-row md:justify-end">
+          {result && !isStale ? (
+            <>
+              <Button size="lg" className="w-full md:order-2 md:w-auto" onClick={handleApply} disabled={studio.isPending}>
+                <Check className="size-4" />
+                Pakai foto ini
+              </Button>
+              <Button variant="secondary" size="lg" className="w-full md:order-1 md:w-auto" onClick={handleGenerate} pending={studio.isPending}>
+                Buat ulang
+              </Button>
+            </>
+          ) : (
+            <Button size="lg" className="w-full md:w-auto" onClick={handleGenerate} pending={studio.isPending}>
+              {studio.isPending ? 'Memproses…' : 'Buat foto studio'}
+            </Button>
+          )}
         </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="space-y-3">
-            <p className="text-xs font-bold text-gray-700">{result ? 'Hasil foto studio' : 'Foto asli'}</p>
-            <div className="relative aspect-square w-full rounded-2xl bg-gray-100 overflow-hidden border border-gray-200">
-              <img src={result?.studio_image_url ?? previewUrl} alt="Pratinjau foto produk" className="w-full h-full object-contain" />
-              {studio.isPending && (
-                <div className="absolute inset-0 bg-black/60 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center text-white space-y-3">
-                  <Loader2 className="w-8 h-8 animate-spin text-[#10B981]" />
-                  <p className="text-sm font-semibold">Menghapus latar dan menata foto studio…</p>
-                  <p className="text-xs text-white/70">Biasanya selesai dalam beberapa detik</p>
-                </div>
-              )}
-            </div>
-            {result && (
-              <p className="text-[11px] text-gray-500">
-                Selesai dalam {formatNumber(result.processing_time_s, 1)} detik. Sisa kredit AI {formatNumber(result.remaining_ai_credits)}.
-              </p>
+      }
+    >
+      <div className="grid gap-5 md:grid-cols-[1.1fr_1fr] md:gap-6">
+        <div className="space-y-2">
+          <div className="relative aspect-square overflow-hidden rounded-xl border border-line bg-canvas">
+            {/* Crossfade antara foto asli dan hasil. */}
+            <img src={previewUrl} alt="Foto asli" className={`absolute inset-0 size-full object-contain transition-opacity duration-200 ease-out ${result ? 'opacity-0' : 'opacity-100'}`} />
+            {result && <img key={result.data.studio_image_url} src={result.data.studio_image_url} alt="Hasil foto studio" className="content-enter absolute inset-0 size-full object-contain" />}
+            {studio.isPending && (
+              <div className="overlay-enter absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/80 p-6 text-center">
+                <Loader2 className="size-6 animate-spin text-brand" />
+                <p className="text-sm font-medium">Menghapus latar dan menata foto…</p>
+                <p className="text-xs text-muted">Biasanya selesai dalam beberapa detik</p>
+              </div>
             )}
           </div>
-
-          <div className="space-y-4 flex flex-col justify-between">
-            <div>
-              <p className="text-xs font-bold text-gray-700 mb-3">Pilih latar studio</p>
-              <div className="grid grid-cols-1 gap-2" role="radiogroup" aria-label="Latar studio">
-                {STUDIO_THEMES.map((t) => {
-                  const selected = theme === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      onClick={() => setTheme(t.id)}
-                      disabled={studio.isPending}
-                      className={`p-3 rounded-2xl border text-left transition-all flex items-start justify-between gap-3 ${
-                        selected ? 'border-[#0d6e42] bg-[#e6f4ea]/40 ring-1 ring-[#0d6e42]' : 'border-gray-200 hover:border-gray-300 bg-white'
-                      }`}
-                    >
-                      <span>
-                        <span className="block text-sm font-bold text-gray-900">{t.label}</span>
-                        <span className="block text-xs text-gray-500 mt-0.5 leading-snug">{t.desc}</span>
-                      </span>
-                      {selected && (
-                        <span className="w-5 h-5 rounded-full bg-[#0d6e42] text-white flex items-center justify-center flex-shrink-0 mt-0.5">
-                          <Check className="w-3 h-3" />
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="pt-2">
-              {!result ? (
-                <button
-                  type="button"
-                  onClick={handleGenerate}
-                  disabled={studio.isPending}
-                  className="w-full py-3.5 px-5 bg-[#0d6e42] hover:bg-[#095432] text-white rounded-2xl font-bold transition-all shadow-xs flex items-center justify-center gap-2 disabled:opacity-60"
-                >
-                  {studio.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Wand2 className="w-5 h-5" />}
-                  {studio.isPending ? 'Memproses…' : 'Buat foto studio'}
-                </button>
-              ) : (
-                <div className="flex gap-3">
-                  <button
-                    type="button"
-                    onClick={handleGenerate}
-                    disabled={studio.isPending}
-                    className="flex-1 py-3 px-4 border border-gray-200 rounded-2xl font-bold text-gray-700 hover:bg-gray-50 transition-colors flex items-center justify-center gap-1.5 text-xs disabled:opacity-60"
-                  >
-                    {studio.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-                    Buat ulang
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleApply}
-                    disabled={studio.isPending}
-                    className="flex-1 py-3 px-4 bg-[#0d6e42] hover:bg-[#095432] text-white rounded-2xl font-bold transition-colors text-xs flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-60"
-                  >
-                    <Check className="w-4 h-4" />
-                    Gunakan hasil AI
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
+          <p className="text-xs text-muted">
+            {result
+              ? `Selesai dalam ${formatNumber(result.data.processing_time_s, 1)} detik. Sisa kredit AI ${formatNumber(result.data.remaining_ai_credits)}.`
+              : 'Foto asli'}
+          </p>
         </div>
+
+        <fieldset className="space-y-2">
+          <legend className="pb-2 text-[13px] font-medium">Latar studio</legend>
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-1" role="radiogroup">
+            {STUDIO_THEMES.map((t) => {
+              const selected = theme === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setTheme(t.id)}
+                  disabled={studio.isPending}
+                  className={`flex items-center gap-3 rounded-xl border p-2.5 text-left transition-[border-color,background-color,transform] duration-150 ease-out active:scale-[0.98] ${
+                    selected ? 'border-ink bg-canvas' : 'border-line hover:border-[#d0d0c9]'
+                  }`}
+                >
+                  <span className="size-8 flex-shrink-0 rounded-lg ring-1 ring-black/10" style={{ background: SWATCH[t.id] }} aria-hidden />
+                  <span className="min-w-0">
+                    <span className="block text-[13px] font-semibold">{t.label}</span>
+                    <span className="hidden text-xs leading-snug text-muted md:block">{t.desc}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
       </div>
-    </div>
+    </Modal>
   );
 }

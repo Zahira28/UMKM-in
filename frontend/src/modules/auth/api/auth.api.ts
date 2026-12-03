@@ -1,4 +1,5 @@
-import { apiClient, envelope, parseResponse } from '@/src/lib/apiClient';
+import { ApiError, apiClient, envelope, parseResponse } from '@/src/lib/apiClient';
+import { clearToken } from '@/src/lib/authToken';
 import { authResultSchema, currentUserSchema } from '../schemas/auth.schema';
 
 export async function login(input: { emailOrUsername: string; password: string }) {
@@ -35,8 +36,14 @@ export async function googleAuth(idToken: string) {
 }
 
 export async function getMe(signal?: AbortSignal) {
-  const { data } = await apiClient.get('/auth/me', { signal });
-  return parseResponse(envelope(currentUserSchema), data).data;
+  try {
+    const { data } = await apiClient.get('/auth/me', { signal });
+    return parseResponse(envelope(currentUserSchema), data).data;
+  } catch (error) {
+    // Token sah tetapi akunnya sudah tidak ada: buang token agar UI kembali ke mode tamu.
+    if (error instanceof ApiError && error.kind === 'not_found') clearToken();
+    throw error;
+  }
 }
 
 export type UpdateProfileInput = {

@@ -17,7 +17,14 @@ export function useImproveCaptionPreview({ onApply }: UseImproveCaptionPreviewOp
   const runImprove = (input: AICaptionInput) => {
     if (!input.description.trim()) return;
     copywriting.mutate(input, {
-      onSuccess: (result) => setAiPreview({ description: result.description, hashtags: result.hashtags }),
+      onSuccess: (result) =>
+        setAiPreview({
+          description: result.description,
+          // Hanya huruf, angka, dan garis bawah, agar tetap terbaca sebagai hashtag setelah disimpan.
+          hashtags: result.hashtags
+            .map((tag) => `#${tag.replace(/^#/, '').replace(/[^\p{L}\p{N}_]/gu, '')}`)
+            .filter((tag) => tag.length > 1),
+        }),
       onError: (error) => toast.error(error.message),
     });
   };

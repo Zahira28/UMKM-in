@@ -25,3 +25,5 @@ export { AuthShell } from './components/AuthShell';
 export { GoogleSignInButton } from './components/GoogleSignInButton';
 export { VerifyOtpForm } from './components/VerifyOtpForm';
 export { ProfileForm } from './components/ProfileForm';
+export { readNextPath } from './utils';
+export { useRedirectGuest } from './hooks/useRedirectGuest';

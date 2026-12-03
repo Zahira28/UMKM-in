@@ -8,6 +8,7 @@ import { CheckCircle2, Loader2, MapPin, User } from 'lucide-react';
 import { toast } from 'sonner';
 import { ApiError } from '@/src/lib/apiClient';
 import { FormError, SubmitButton, TextAreaField, TextField } from '@/src/components/shared/FormField';
+import { Button } from '@/src/components/shared/Button';
 import { useUploadImageMutation } from '@/src/modules/products';
 import { useUpdateProfileMutation } from '../api/useAuth';
 import { profileSchema, type CurrentUser, type ProfileValues } from '../schemas/auth.schema';
@@ -98,26 +99,21 @@ export function ProfileForm({ user }: { user: CurrentUser }) {
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">
       <div className="flex items-center gap-4 py-1">
-        <div className="w-16 h-16 rounded-full bg-gray-100 border border-gray-200 overflow-hidden flex items-center justify-center text-gray-400 flex-shrink-0">
+        <div className="flex size-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-canvas text-muted ring-1 ring-line">
           {uploadAvatar.isPending ? (
-            <Loader2 className="w-6 h-6 animate-spin text-[#0d6e42]" />
+            <Loader2 className="size-5 animate-spin" />
           ) : avatarUrl ? (
             <img src={avatarUrl} alt="Foto profil" className="w-full h-full object-cover" />
           ) : (
-            <User className="w-8 h-8 stroke-1" />
+            <User className="size-7" strokeWidth={1.5} />
           )}
         </div>
         <div>
           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleAvatar} />
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            disabled={uploadAvatar.isPending}
-            className="text-xs font-bold text-[#138a53] hover:underline disabled:opacity-60"
-          >
+          <Button variant="secondary" size="sm" onClick={() => fileRef.current?.click()} disabled={uploadAvatar.isPending}>
             {avatarUrl ? 'Ganti foto profil' : 'Unggah foto profil'}
-          </button>
-          <p className="text-[11px] text-gray-400 mt-0.5">JPG, PNG, atau WebP, maksimal 2 MB</p>
+          </Button>
+          <p className="mt-1.5 text-xs text-muted">JPG, PNG, atau WebP, maksimal 2 MB</p>
         </div>
       </div>
 
@@ -140,25 +136,20 @@ export function ProfileForm({ user }: { user: CurrentUser }) {
       />
 
       <div className="space-y-1.5">
-        <p className="text-xs font-bold text-gray-800">Lokasi toko</p>
+        <p className="text-[13px] font-medium">Lokasi toko</p>
         <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={handleLocate}
-            disabled={isLocating}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 hover:border-[#0d6e42] text-gray-800 rounded-xl text-xs font-bold transition-all disabled:opacity-60"
-          >
-            {isLocating ? <Loader2 className="w-4 h-4 animate-spin" /> : <MapPin className="w-4 h-4 text-[#0d6e42]" />}
+          <Button variant="secondary" size="sm" onClick={handleLocate} pending={isLocating}>
+            {!isLocating && <MapPin className="size-4" />}
             {coords ? 'Perbarui lokasi' : 'Pakai lokasi saat ini'}
-          </button>
+          </Button>
           {coords && (
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0d6e42]">
-              <CheckCircle2 className="w-4 h-4" aria-hidden />
+            <span className="inline-flex items-center gap-1.5 text-[13px] text-ink">
+              <CheckCircle2 className="size-4 text-brand" aria-hidden />
               Lokasi tersimpan
             </span>
           )}
         </div>
-        <p className="text-[11px] text-gray-400">Pembeli di sekitarmu akan melihat produkmu di feed Terdekat.</p>
+        <p className="text-xs text-muted">Pembeli di sekitarmu akan melihat produkmu di feed Terdekat.</p>
       </div>
 
       <TextField
