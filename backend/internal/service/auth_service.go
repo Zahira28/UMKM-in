@@ -114,8 +114,14 @@ func (s *authService) Register(req RegisterRequest) (*model.User, error) {
 
 	expiresAt := time.Now().Add(10 * time.Minute)
 
+	username, err := s.generateUniqueUsername(req.Email)
+	if err != nil {
+		return nil, err
+	}
+
 	user := &model.User{
 		FullName:         req.FullName,
+		Username:         username,
 		Email:            req.Email,
 		PasswordHash:     hashedPassword,
 		IsVerified:       false,
@@ -299,11 +305,14 @@ func (s *authService) GoogleAuth(req GoogleAuthRequest) (*AuthResponse, error) {
 	}
 
 	if user == nil {
-		baseUsername := strings.Split(tokenInfo.Email, "@")[0]
+		username, err := s.generateUniqueUsername(tokenInfo.Email)
+		if err != nil {
+			return nil, err
+		}
 		user = &model.User{
 			Email:      tokenInfo.Email,
 			FullName:   tokenInfo.Name,
-			Username:   baseUsername,
+			Username:   username,
 			AvatarURL:  tokenInfo.Picture,
 			GoogleID:   tokenInfo.Sub,
 			IsVerified: true,
@@ -332,6 +341,62 @@ func (s *authService) GoogleAuth(req GoogleAuthRequest) (*AuthResponse, error) {
 		Token: token,
 		User:  user,
 	}, nil
+}
+
+const (
+	minUsernameLength  = 3
+	maxUsernameBaseLen = 30
+	usernameAttempts   = 10
+)
+
+// sanitizeUsernameBase membentuk kandidat username dari bagian lokal email:
+// huruf kecil, hanya [a-z0-9_.], dan panjang 3-30 karakter.
+func sanitizeUsernameBase(email string) string {
+	local := strings.ToLower(strings.SplitN(email, "@", 2)[0])
+
+	var b strings.Builder
+	for _, r := range local {
+		switch {
+		case r >= 'a' && r <= 'z', r >= '0' && r <= '9', r == '_', r == '.':
+			b.WriteRune(r)
+		case r == '-' || r == '+':
+			b.WriteRune('_')
+		}
+	}
+
+	base := strings.Trim(b.String(), "._")
+	if len(base) > maxUsernameBaseLen {
+		base = base[:maxUsernameBaseLen]
+	}
+	if len(base) < minUsernameLength {
+		base = "user" + base
+	}
+	return base
+}
+
+// generateUniqueUsername menghasilkan username unik dari email. Jika kandidat dasar
+// sudah dipakai, ditambahkan sufiks angka acak. Pengguna dapat mengubahnya saat onboarding.
+func (s *authService) generateUniqueUsername(email string) (string, error) {
+	base := sanitizeUsernameBase(email)
+	candidate := base
+
+	for i := 0; i < usernameAttempts; i++ {
+		existing, err := s.userRepo.FindByUsername(candidate)
+		if err != nil {
+			return "", apperror.Internal("Gagal memeriksa ketersediaan username", err)
+		}
+		if existing == nil {
+			return candidate, nil
+		}
+
+		suffix, err := utils.GenerateOTP()
+		if err != nil {
+			return "", apperror.Internal("Gagal membuat username unik", err)
+		}
+		candidate = fmt.Sprintf("%s_%s", base, suffix[:4])
+	}
+
+	return "", apperror.Internal("Gagal membuat username unik, silakan coba lagi")
 }
 
 func (s *authService) GetProfile(userID uuid.UUID) (*model.User, error) {
