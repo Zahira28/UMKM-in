@@ -2,21 +2,31 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { Heart, MessageCircle, MoreVertical, Edit3, Trash2 } from 'lucide-react';
-import { Product } from '../../types';
-import { useApp } from '../../context/AppContext';
+import { toast } from 'sonner';
+import { Heart, MessageCircle, MoreVertical, Edit3, Trash2, ImageOff, Loader2, User as UserIcon } from 'lucide-react';
+import { useApp } from '@/src/context/AppContext';
+import { useCurrentUser, useRequireLogin } from '@/src/modules/auth';
+import { useToggleLikeMutation, useWhatsAppOrderMutation, type Product } from '@/src/modules/products';
+import { formatCurrency, formatDistance, formatRelativeTime } from '@/src/lib/format';
 
 interface PostCardProps {
   product: Product;
 }
 
 export default function PostCard({ product }: PostCardProps) {
-  const { likesMap, toggleLike, openCommentModal, openDeleteModal, closeDetailModal, currentUser } = useApp();
+  const { openCommentModal, openDeleteModal, closeDetailModal } = useApp();
+  const { user } = useCurrentUser();
+  const requireLogin = useRequireLogin();
+  const likeMutation = useToggleLikeMutation();
+  const whatsAppMutation = useWhatsAppOrderMutation();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const isLiked = !!likesMap[product.id];
-  const isOwner = product.username === currentUser.username;
+  const isLiked = product.isLiked;
+  const isOwner = !!user && product.userId === user.id;
+  const location = [product.userLocation, product.distanceKm != null ? formatDistance(product.distanceKm) : null]
+    .filter(Boolean)
+    .join(', ');
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -29,11 +39,17 @@ export default function PostCard({ product }: PostCardProps) {
   }, []);
 
   const handleWhatsAppOrder = () => {
-    const cleanNumber = (product.userId === 'u1' ? currentUser.whatsappNumber : '+6281234567890').replace(/[^0-9]/g, '');
-    const message = encodeURIComponent(
-      `Halo *${product.username}*, saya tertarik membeli *${product.title}* (Rp ${product.price.toLocaleString('id-ID')}) yang saya lihat di UMKM-in! Apakah stok masih tersedia?`
-    );
-    window.open(`https://wa.me/${cleanNumber}?text=${message}`, '_blank');
+    setMenuOpen(false);
+    whatsAppMutation.mutate(product.id, {
+      onError: (error) => toast.error(error.message),
+    });
+  };
+
+  const handleLike = () => {
+    if (!requireLogin('menyukai produk')) return;
+    likeMutation.mutate(product, {
+      onError: (error) => toast.error(error.message),
+    });
   };
 
   return (
@@ -42,12 +58,12 @@ export default function PostCard({ product }: PostCardProps) {
       <header className="flex items-center justify-between p-4 bg-white">
         <div className="flex items-center gap-3">
           <Link href={`/profile/${product.username}`} className="flex-shrink-0">
-            <div className="w-10 h-10 rounded-full overflow-hidden bg-gray-100 border border-gray-200">
-              <img
-                src={product.userAvatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80'}
-                alt={product.username}
-                className="w-full h-full object-cover"
-              />
+            <div className="w-10 h-10 rounded-full overflow-hidden bg-[#e6f4ea] border border-gray-200 flex items-center justify-center">
+              {product.userAvatar ? (
+                <img src={product.userAvatar} alt={product.username} className="w-full h-full object-cover" />
+              ) : (
+                <UserIcon className="w-5 h-5 text-[#0d6e42]" aria-hidden />
+              )}
             </div>
           </Link>
           <div>
@@ -58,11 +74,13 @@ export default function PostCard({ product }: PostCardProps) {
               >
                 {product.username}
               </Link>
-              <span className="bg-[#e6f4ea] text-[#0d6e42] text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
-                {product.category}
-              </span>
+              {product.category && (
+                <span className="bg-[#e6f4ea] text-[#0d6e42] text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
+                  {product.category}
+                </span>
+              )}
             </div>
-            <p className="text-xs text-gray-500">{product.userLocation}</p>
+            {location && <p className="text-xs text-gray-500">{location}</p>}
           </div>
         </div>
 
@@ -118,11 +136,17 @@ export default function PostCard({ product }: PostCardProps) {
 
       {/* Main Image */}
       <div className="relative aspect-square w-full bg-gray-100 overflow-hidden">
-        <img
-          src={product.imageUrl}
-          alt={product.title}
-          className="w-full h-full object-cover transition-transform duration-300 hover:scale-[1.02]"
-        />
+        {product.imageUrl ? (
+          <img
+            src={product.imageUrl}
+            alt={product.title}
+            className="w-full h-full object-cover transition-transform duration-300 hover:scale-[1.02]"
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-gray-400">
+            <ImageOff className="w-10 h-10" aria-label="Produk belum memiliki foto" />
+          </div>
+        )}
       </div>
 
       {/* Action Bar */}
@@ -131,7 +155,9 @@ export default function PostCard({ product }: PostCardProps) {
           <div className="flex items-center gap-4">
             {/* Like Button */}
             <button
-              onClick={() => toggleLike(product.id)}
+              onClick={handleLike}
+              aria-label={isLiked ? 'Batal suka' : 'Suka'}
+              aria-pressed={isLiked}
               className="group flex items-center gap-1.5 transition-colors"
             >
               <Heart
@@ -148,6 +174,7 @@ export default function PostCard({ product }: PostCardProps) {
             {/* Comment Button */}
             <button
               onClick={() => openCommentModal(product.id)}
+              aria-label="Lihat komentar"
               className="flex items-center gap-1.5 text-gray-700 hover:text-[#0d6e42] transition-colors"
             >
               <MessageCircle className="w-6 h-6 text-gray-700" />
@@ -157,11 +184,17 @@ export default function PostCard({ product }: PostCardProps) {
             </button>
 
             {/* WhatsApp Instant Order Button */}
+            {!isOwner && (
             <button
               onClick={handleWhatsAppOrder}
-              className="p-1 rounded-full text-emerald-600 hover:bg-emerald-50 transition-colors"
+              disabled={whatsAppMutation.isPending}
+              className="p-1 rounded-full text-emerald-600 hover:bg-emerald-50 transition-colors disabled:opacity-60"
               title="Pesan via WhatsApp"
+              aria-label="Pesan via WhatsApp"
             >
+              {whatsAppMutation.isPending ? (
+                <Loader2 className="w-6 h-6 animate-spin text-emerald-600" />
+              ) : (
               <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none">
                 <path
                   d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"
@@ -174,14 +207,25 @@ export default function PostCard({ product }: PostCardProps) {
                   fill="#10B981"
                 />
               </svg>
+              )}
             </button>
+            )}
           </div>
+        </div>
+
+        {/* Nama & Harga */}
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="font-bold text-gray-900">{product.title}</h3>
+          <span className="text-sm font-extrabold text-[#0d6e42] whitespace-nowrap">
+            {formatCurrency(product.price)}
+            {product.unit && <span className="text-xs font-semibold text-gray-500"> / {product.unit}</span>}
+          </span>
         </div>
 
         {/* Caption */}
         <div className="text-sm text-gray-800 leading-relaxed">
           <span className="font-bold text-gray-900 mr-2">{product.username}</span>
-          {product.caption}
+          <span className="whitespace-pre-line">{product.caption}</span>
         </div>
 
         {/* Hashtags */}
@@ -197,7 +241,7 @@ export default function PostCard({ product }: PostCardProps) {
 
         {/* Timestamp */}
         <p className="text-[11px] text-gray-400 font-medium pt-1">
-          {product.createdAt}
+          {formatRelativeTime(product.createdAt)}
         </p>
       </div>
     </article>
