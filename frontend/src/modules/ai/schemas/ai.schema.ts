@@ -7,10 +7,47 @@ export const copywritingSchema = z.object({
 });
 export type CopywritingResult = z.infer<typeof copywritingSchema>;
 
+export const studioSettingsSchema = z.object({
+  schema_version: z.string().optional(),
+  canvas: z.object({
+    width: z.number(),
+    height: z.number(),
+  }),
+  product: z.object({
+    width: z.number(),
+    height: z.number(),
+    rotation: z.number(),
+    scale: z.number(),
+    x: z.number(),
+    y: z.number(),
+    brightness: z.number(),
+    contrast: z.number(),
+    saturation: z.number(),
+  }),
+  background: z.object({
+    theme: z.string(),
+    color: z.array(z.number()).length(3),
+    light_direction: z.enum(['left', 'center', 'right']),
+  }),
+  shadow: z.object({
+    enabled: z.boolean(),
+    opacity: z.number(),
+    blur: z.number(),
+    offset_x: z.number(),
+    offset_y: z.number(),
+    scale_x: z.number(),
+    scale_y: z.number(),
+    color: z.string(),
+  }),
+});
+export type StudioSettings = z.infer<typeof studioSettingsSchema>;
+
 export const studioPhotoSchema = z.object({
   raw_image_url: z.string(),
+  product_image_url: z.string().optional().default(''),
   studio_image_url: z.string(),
   theme: z.string(),
+  settings: studioSettingsSchema.optional(),
   processing_time_s: z.number(),
   remaining_ai_credits: z.number(),
 });
