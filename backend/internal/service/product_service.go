@@ -53,20 +53,22 @@ type ProductSellerResponse struct {
 }
 
 type ProductResponse struct {
-	ID             uuid.UUID              `json:"id"`
-	Name           string                 `json:"name"`
-	Description    string                 `json:"description"`
-	Price          float64                `json:"price"`
-	Unit           string                 `json:"unit"`
-	RawImageURL    string                 `json:"raw_image_url"`
-	StudioImageURL string                 `json:"studio_image_url"`
-	IsAvailable    bool                   `json:"is_available"`
-	CreatedAt      time.Time              `json:"created_at"`
-	LikesCount     int64                  `json:"likes_count"`
-	CommentsCount  int64                  `json:"comments_count"`
-	IsLiked        bool                   `json:"is_liked"`
-	Category       *CategoryResponse      `json:"category"`
-	Seller         *ProductSellerResponse `json:"seller"`
+	ID             uuid.UUID `json:"id"`
+	Name           string    `json:"name"`
+	Description    string    `json:"description"`
+	Price          float64   `json:"price"`
+	Unit           string    `json:"unit"`
+	RawImageURL    string    `json:"raw_image_url"`
+	StudioImageURL string    `json:"studio_image_url"`
+	IsAvailable    bool      `json:"is_available"`
+	CreatedAt      time.Time `json:"created_at"`
+	LikesCount     int64     `json:"likes_count"`
+	CommentsCount  int64     `json:"comments_count"`
+	IsLiked        bool      `json:"is_liked"`
+	// DistanceKM jarak toko dari pembeli; hanya terisi bila feed diminta dengan latitude & longitude.
+	DistanceKM *float64               `json:"distance_km,omitempty"`
+	Category   *CategoryResponse      `json:"category"`
+	Seller     *ProductSellerResponse `json:"seller"`
 }
 
 type ProductService interface {
@@ -189,6 +191,10 @@ func (s *productService) GetProducts(filter repository.ProductFilter, currentUse
 	result := make([]ProductResponse, 0, len(products))
 	for _, p := range products {
 		res := s.mapProductToResponse(&p, likesCountMap[p.ID], commentsCountMap[p.ID], isLikedMap[p.ID])
+		if filter.HasLocation() && p.User != nil && p.User.Latitude != nil && p.User.Longitude != nil {
+			d := math.Round(HaversineKM(*filter.Latitude, *filter.Longitude, *p.User.Latitude, *p.User.Longitude)*10) / 10
+			res.DistanceKM = &d
+		}
 		result = append(result, res)
 	}
 
@@ -351,4 +357,15 @@ func (s *productService) mapProductToResponse(p *model.Product, likesCount int64
 		Category:       categoryResp,
 		Seller:         sellerResp,
 	}
+}
+
+// HaversineKM menghitung jarak dua titik koordinat dalam kilometer.
+func HaversineKM(lat1, lng1, lat2, lng2 float64) float64 {
+	const earthRadiusKM = 6371.0
+	toRad := func(deg float64) float64 { return deg * math.Pi / 180 }
+	dLat := toRad(lat2 - lat1)
+	dLng := toRad(lng2 - lng1)
+	a := math.Sin(dLat/2)*math.Sin(dLat/2) +
+		math.Cos(toRad(lat1))*math.Cos(toRad(lat2))*math.Sin(dLng/2)*math.Sin(dLng/2)
+	return earthRadiusKM * 2 * math.Atan2(math.Sqrt(a), math.Sqrt(1-a))
 }

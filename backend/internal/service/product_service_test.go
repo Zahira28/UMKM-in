@@ -54,6 +54,16 @@ func (m *mockProductRepo) Update(product *model.Product) error {
 	return nil
 }
 
+func (m *mockProductRepo) CountByUserID(userID uuid.UUID) (int64, error) {
+	var count int64
+	for _, p := range m.products {
+		if p.UserID == userID {
+			count++
+		}
+	}
+	return count, nil
+}
+
 func (m *mockProductRepo) Delete(id uuid.UUID) error {
 	delete(m.products, id)
 	return nil

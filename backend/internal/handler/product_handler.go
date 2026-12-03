@@ -59,7 +59,10 @@ func (h *ProductHandler) CreateProduct(c *fiber.Ctx) error {
 // @Produce json
 // @Param category query string false "Filter slug kategori (makanan, minuman, pakaian)"
 // @Param search query string false "Kata kunci pencarian judul atau deskripsi"
-// @Param sort query string false "Urutan sorting: latest (default), cheapest, priciest"
+// @Param sort query string false "Urutan sorting: latest (default), cheapest, priciest, nearest (wajib latitude & longitude)"
+// @Param latitude query number false "Latitude lokasi pembeli (untuk sort nearest / radius_km)"
+// @Param longitude query number false "Longitude lokasi pembeli (untuk sort nearest / radius_km)"
+// @Param radius_km query number false "Hanya tampilkan produk dari toko dalam radius ini (km); wajib latitude & longitude"
 // @Param user_id query string false "UUID Penjual (filter produk milik seller tertentu)"
 // @Param page query int false "Nomor halaman (default: 1)"
 // @Param limit query int false "Jumlah item per halaman (default: 10, max: 100)"
@@ -80,7 +83,15 @@ func (h *ProductHandler) GetProducts(c *fiber.Ctx) error {
 		}
 	}
 
+	latitude, longitude, radiusKM, err := parseLocationQuery(c, sort)
+	if err != nil {
+		return response.HandleError(c, err)
+	}
+
 	filter := repository.ProductFilter{
+		Latitude:     latitude,
+		Longitude:    longitude,
+		RadiusKM:     radiusKM,
 		CategorySlug: categorySlug,
 		Search:       search,
 		Sort:         sort,
@@ -208,4 +219,33 @@ func (h *ProductHandler) DeleteProduct(c *fiber.Ctx) error {
 	}
 
 	return response.Success(c, fiber.StatusOK, "Produk berhasil dihapus dari etalase", nil)
+}
+
+// parseLocationQuery membaca koordinat pembeli untuk fitur hyperlocal.
+func parseLocationQuery(c *fiber.Ctx, sort string) (*float64, *float64, float64, error) {
+	rawLat, rawLng, rawRadius := c.Query("latitude"), c.Query("longitude"), c.Query("radius_km")
+
+	if rawLat == "" && rawLng == "" {
+		if sort == "nearest" || rawRadius != "" {
+			return nil, nil, 0, apperror.BadRequest("Parameter latitude dan longitude wajib diisi untuk sort nearest atau radius_km")
+		}
+		return nil, nil, 0, nil
+	}
+
+	lat, errLat := strconv.ParseFloat(rawLat, 64)
+	lng, errLng := strconv.ParseFloat(rawLng, 64)
+	if errLat != nil || errLng != nil || lat < -90 || lat > 90 || lng < -180 || lng > 180 {
+		return nil, nil, 0, apperror.BadRequest("Koordinat tidak valid: latitude -90..90 dan longitude -180..180")
+	}
+
+	var radius float64
+	if rawRadius != "" {
+		r, err := strconv.ParseFloat(rawRadius, 64)
+		if err != nil || r <= 0 || r > 20000 {
+			return nil, nil, 0, apperror.BadRequest("radius_km harus angka positif")
+		}
+		radius = r
+	}
+
+	return &lat, &lng, radius, nil
 }
