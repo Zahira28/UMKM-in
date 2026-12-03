@@ -21,6 +21,10 @@ type Config struct {
 	// Daftar origin yang diizinkan CORS, dipisah koma. "*" mengizinkan semua origin.
 	CORSAllowedOrigins string
 
+	// Pengiriman email via Resend. Jika ResendAPIKey kosong, email hanya dicetak ke log.
+	ResendAPIKey string
+	MailFrom     string
+
 	R2AccountID       string
 	R2AccessKeyID     string
 	R2SecretAccessKey string
@@ -44,6 +48,9 @@ func LoadConfig() *Config {
 		GoogleClientID: getEnv("GOOGLE_CLIENT_ID", ""),
 
 		CORSAllowedOrigins: getEnv("CORS_ALLOWED_ORIGINS", "*"),
+
+		ResendAPIKey: getEnv("RESEND_API_KEY", ""),
+		MailFrom:     getEnv("MAIL_FROM", "UMKM-in <noreply@umkmin.site>"),
 
 		R2AccountID:       getEnv("R2_ACCOUNT_ID", ""),
 		R2AccessKeyID:     getEnv("R2_ACCESS_KEY_ID", ""),

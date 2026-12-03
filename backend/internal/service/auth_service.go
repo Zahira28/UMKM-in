@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -9,6 +10,7 @@ import (
 	"time"
 
 	"backend/internal/config"
+	"backend/internal/mailer"
 	"backend/internal/model"
 	"backend/internal/repository"
 	"backend/internal/utils"
@@ -70,16 +72,36 @@ type AuthService interface {
 
 type authService struct {
 	userRepo       repository.UserRepository
+	mailer         mailer.Mailer
 	jwtSecret      string
 	googleClientID string
 }
 
-func NewAuthService(userRepo repository.UserRepository, cfg *config.Config) AuthService {
+const (
+	otpValidity       = 10 * time.Minute
+	otpResendCooldown = 60 * time.Second
+)
+
+func NewAuthService(userRepo repository.UserRepository, mail mailer.Mailer, cfg *config.Config) AuthService {
 	return &authService{
 		userRepo:       userRepo,
+		mailer:         mail,
 		jwtSecret:      cfg.JWTSecret,
 		googleClientID: cfg.GoogleClientID,
 	}
+}
+
+// sendOTPEmail mengirim kode OTP ke email pengguna.
+func (s *authService) sendOTPEmail(user *model.User, code string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	msg := mailer.OTPMessage(user.Email, user.FullName, code, int(otpValidity.Minutes()))
+	if err := s.mailer.Send(ctx, msg); err != nil {
+		log.Printf("[MAIL ERROR] Gagal mengirim OTP ke %s: %v", user.Email, err)
+		return err
+	}
+	return nil
 }
 
 func (s *authService) Register(req RegisterRequest) (*model.User, error) {
@@ -112,7 +134,7 @@ func (s *authService) Register(req RegisterRequest) (*model.User, error) {
 		return nil, apperror.Internal("Gagal menghasilkan kode verifikasi", err)
 	}
 
-	expiresAt := time.Now().Add(10 * time.Minute)
+	expiresAt := time.Now().Add(otpValidity)
 
 	username, err := s.generateUniqueUsername(req.Email)
 	if err != nil {
@@ -134,7 +156,9 @@ func (s *authService) Register(req RegisterRequest) (*model.User, error) {
 		return nil, apperror.Internal("Gagal mendaftarkan pengguna ke basis data", err)
 	}
 
-	log.Printf("[DEV OTP] Verification code for %s is: %s (expires in 10 minutes)\n", user.Email, otpCode)
+	if err := s.sendOTPEmail(user, otpCode); err != nil {
+		return nil, apperror.Internal("Akun berhasil dibuat, tetapi email kode verifikasi gagal dikirim. Silakan gunakan fitur kirim ulang kode", err)
+	}
 
 	return user, nil
 }
@@ -209,12 +233,20 @@ func (s *authService) ResendOTP(req ResendOTPRequest) error {
 		return apperror.BadRequest("Akun ini sudah terverifikasi sebelumnya")
 	}
 
+	// Cegah spam email: kode baru hanya boleh diminta setelah jeda tertentu.
+	if user.CodeExpiresAt != nil {
+		sentAt := user.CodeExpiresAt.Add(-otpValidity)
+		if wait := otpResendCooldown - time.Since(sentAt); wait > 0 {
+			return apperror.BadRequest(fmt.Sprintf("Tunggu %d detik sebelum meminta kode baru", int(wait.Seconds())+1))
+		}
+	}
+
 	newOTP, err := utils.GenerateOTP()
 	if err != nil {
 		return apperror.Internal("Gagal menghasilkan kode verifikasi baru", err)
 	}
 
-	expiresAt := time.Now().Add(10 * time.Minute)
+	expiresAt := time.Now().Add(otpValidity)
 
 	user.VerificationCode = newOTP
 	user.CodeExpiresAt = &expiresAt
@@ -223,7 +255,9 @@ func (s *authService) ResendOTP(req ResendOTPRequest) error {
 		return apperror.Internal("Gagal memperbarui kode verifikasi", err)
 	}
 
-	log.Printf("[DEV OTP RESEND] New verification code for %s is: %s\n", user.Email, newOTP)
+	if err := s.sendOTPEmail(user, newOTP); err != nil {
+		return apperror.Internal("Gagal mengirim email kode verifikasi, silakan coba lagi", err)
+	}
 	return nil
 }
 

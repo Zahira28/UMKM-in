@@ -1,12 +1,16 @@
 package service_test
 
 import (
+	"context"
 	"errors"
+	"net/http"
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"backend/internal/config"
+	"backend/internal/mailer"
 	"backend/internal/model"
 	"backend/internal/service"
 
@@ -97,7 +101,7 @@ var usernamePattern = regexp.MustCompile(`^[a-z0-9_.]{3,50}$`)
 
 func TestAuthService_Register_MultipleUsers(t *testing.T) {
 	repo := newMockUserRepo()
-	authService := service.NewAuthService(repo, &config.Config{JWTSecret: "test"})
+	authService := service.NewAuthService(repo, &mockMailer{}, &config.Config{JWTSecret: "test"})
 
 	first, err := authService.Register(service.RegisterRequest{
 		FullName: "Ayu Lestari", Email: "ayu@example.com", Password: "rahasia123",
@@ -125,7 +129,7 @@ func TestAuthService_Register_MultipleUsers(t *testing.T) {
 
 func TestAuthService_Register_UsernameCollision(t *testing.T) {
 	repo := newMockUserRepo()
-	authService := service.NewAuthService(repo, &config.Config{JWTSecret: "test"})
+	authService := service.NewAuthService(repo, &mockMailer{}, &config.Config{JWTSecret: "test"})
 
 	// Email berbeda domain, tetapi bagian lokalnya sama -> kandidat username sama.
 	first, err := authService.Register(service.RegisterRequest{
@@ -151,7 +155,7 @@ func TestAuthService_Register_UsernameCollision(t *testing.T) {
 
 func TestAuthService_Register_SanitizesUsername(t *testing.T) {
 	repo := newMockUserRepo()
-	authService := service.NewAuthService(repo, &config.Config{JWTSecret: "test"})
+	authService := service.NewAuthService(repo, &mockMailer{}, &config.Config{JWTSecret: "test"})
 
 	user, err := authService.Register(service.RegisterRequest{
 		FullName: "X", Email: "Jo+Toko-Kue@example.com", Password: "rahasia123",
@@ -162,4 +166,98 @@ func TestAuthService_Register_SanitizesUsername(t *testing.T) {
 	if !usernamePattern.MatchString(user.Username) {
 		t.Errorf("username %q mengandung karakter tidak valid", user.Username)
 	}
+}
+
+type mockMailer struct {
+	sent []mailer.Message
+	err  error
+}
+
+func (m *mockMailer) Send(_ context.Context, msg mailer.Message) error {
+	if m.err != nil {
+		return m.err
+	}
+	m.sent = append(m.sent, msg)
+	return nil
+}
+
+func TestAuthService_Register_SendsOTPEmail(t *testing.T) {
+	repo := newMockUserRepo()
+	mail := &mockMailer{}
+	authService := service.NewAuthService(repo, mail, &config.Config{JWTSecret: "test"})
+
+	user, err := authService.Register(service.RegisterRequest{
+		FullName: "Ayu", Email: "ayu@example.com", Password: "rahasia123",
+	})
+	if err != nil {
+		t.Fatalf("register gagal: %v", err)
+	}
+
+	if len(mail.sent) != 1 {
+		t.Fatalf("diharapkan 1 email terkirim, got %d", len(mail.sent))
+	}
+	msg := mail.sent[0]
+	if msg.To != "ayu@example.com" {
+		t.Errorf("email dikirim ke alamat salah: %q", msg.To)
+	}
+	if user.VerificationCode == "" || !strings.Contains(msg.Text, user.VerificationCode) {
+		t.Errorf("email harus memuat kode OTP yang tersimpan (%q)", user.VerificationCode)
+	}
+}
+
+func TestAuthService_Register_MailFailure(t *testing.T) {
+	repo := newMockUserRepo()
+	mail := &mockMailer{err: errors.New("resend down")}
+	authService := service.NewAuthService(repo, mail, &config.Config{JWTSecret: "test"})
+
+	_, err := authService.Register(service.RegisterRequest{
+		FullName: "Ayu", Email: "ayu@example.com", Password: "rahasia123",
+	})
+	assertStatus(t, err, http.StatusInternalServerError)
+
+	// Akun tetap tersimpan agar pengguna bisa memakai fitur kirim ulang kode.
+	if u, _ := repo.FindByEmail("ayu@example.com"); u == nil {
+		t.Error("akun seharusnya tetap tersimpan walau email gagal dikirim")
+	}
+}
+
+func TestAuthService_ResendOTP(t *testing.T) {
+	repo := newMockUserRepo()
+	mail := &mockMailer{}
+	authService := service.NewAuthService(repo, mail, &config.Config{JWTSecret: "test"})
+
+	user, err := authService.Register(service.RegisterRequest{
+		FullName: "Ayu", Email: "ayu@example.com", Password: "rahasia123",
+	})
+	if err != nil {
+		t.Fatalf("register gagal: %v", err)
+	}
+
+	t.Run("ditolak jika diminta terlalu cepat", func(t *testing.T) {
+		err := authService.ResendOTP(service.ResendOTPRequest{Email: "ayu@example.com"})
+		assertStatus(t, err, http.StatusBadRequest)
+		if len(mail.sent) != 1 {
+			t.Errorf("tidak boleh ada email tambahan, got %d", len(mail.sent))
+		}
+	})
+
+	t.Run("berhasil setelah jeda", func(t *testing.T) {
+		// Simulasikan kode lama dikirim 2 menit lalu.
+		past := time.Now().Add(8 * time.Minute)
+		user.CodeExpiresAt = &past
+		oldCode := user.VerificationCode
+
+		if err := authService.ResendOTP(service.ResendOTPRequest{Email: "ayu@example.com"}); err != nil {
+			t.Fatalf("resend seharusnya berhasil, got: %v", err)
+		}
+		if len(mail.sent) != 2 {
+			t.Fatalf("diharapkan 2 email terkirim, got %d", len(mail.sent))
+		}
+		if !strings.Contains(mail.sent[1].Text, user.VerificationCode) {
+			t.Error("email kedua harus memuat kode OTP baru")
+		}
+		if user.VerificationCode == oldCode {
+			t.Log("kode baru kebetulan sama dengan kode lama (peluang 1/1.000.000)")
+		}
+	})
 }
