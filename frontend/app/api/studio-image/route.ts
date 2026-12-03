@@ -1,29 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { env } from '@/src/lib/env';
 
 const MAX_BYTES = 15 * 1024 * 1024;
 
-function isDisallowedHost(hostname: string): boolean {
+// Proxy ini hanya mengambil gambar dari penyimpanan foto kita sendiri, agar tidak bisa dipakai
+// untuk mengakses alamat lain (termasuk layanan internal di VM). Host media diturunkan dari URL API:
+// api.umkmin.site menjadi media.umkmin.site. Domain *.r2.dev untuk bucket R2 saat pengembangan.
+const MEDIA_HOST = new URL(env.NEXT_PUBLIC_API_URL).hostname.replace(/^api\./, 'media.');
+
+function isAllowedHost(hostname: string): boolean {
   const host = hostname.toLowerCase();
-  if (
-    host === 'localhost' ||
-    host === '127.0.0.1' ||
-    host === '0.0.0.0' ||
-    host === '::1' ||
-    host === '[::1]' ||
-    host.endsWith('.local') ||
-    host.endsWith('.internal')
-  ) {
-    return true;
-  }
-  if (/^10\./.test(host) || /^192\.168\./.test(host) || /^169\.254\./.test(host)) {
-    return true;
-  }
-  const m172 = /^172\.(\d+)\./.exec(host);
-  if (m172) {
-    const second = Number(m172[1]);
-    if (second >= 16 && second <= 31) return true;
-  }
-  return false;
+  return host === MEDIA_HOST || host.endsWith('.r2.dev');
 }
 
 export async function GET(request: NextRequest) {
@@ -39,7 +26,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'URL tidak valid' }, { status: 400 });
   }
 
-  if ((parsed.protocol !== 'https:' && parsed.protocol !== 'http:') || isDisallowedHost(parsed.hostname)) {
+  if (parsed.protocol !== 'https:' || !isAllowedHost(parsed.hostname)) {
     return NextResponse.json({ error: 'URL tidak diizinkan' }, { status: 400 });
   }
 
