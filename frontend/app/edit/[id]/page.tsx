@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { Upload, Sparkles, Wand2 } from 'lucide-react';
 import { useApp } from '../../../src/context/AppContext';
 import AICreativeStudioModal from '../../../src/components/ai/AICreativeStudioModal';
+import AICaptionPreview from '../../../src/components/ai/AICaptionPreview';
+import { useImproveCaptionPreview } from '../../../src/hooks/useImproveCaptionPreview';
 
 export default function EditProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -19,10 +21,24 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
   const [category, setCategory] = useState<'Makanan' | 'Minuman' | 'Pakaian' | 'Kriya' | 'Jasa'>('Makanan');
   const [price, setPrice] = useState<string>('');
   const [description, setDescription] = useState('');
+  const [hashtags, setHashtags] = useState<string[]>([]);
 
   const [aiStudioOpen, setAiStudioOpen] = useState(false);
-  const [isImprovingCaption, setIsImprovingCaption] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const {
+    isImproving: isImprovingCaption,
+    aiPreview,
+    generatePreview,
+    regeneratePreview,
+    applyPreview,
+    cancelPreview,
+  } = useImproveCaptionPreview({
+    onApply: (preview) => {
+      setDescription(preview.description);
+      setHashtags(preview.hashtags);
+    },
+  });
 
   useEffect(() => {
     if (targetProduct) {
@@ -32,6 +48,7 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
       setCategory(targetProduct.category);
       setPrice(targetProduct.price.toString());
       setDescription(targetProduct.caption);
+      setHashtags(targetProduct.hashtags);
     }
   }, [targetProduct]);
 
@@ -62,14 +79,15 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
     }
   };
 
+  const getCaptionInput = () => ({
+    name: title,
+    category,
+    price: parseInt(price, 10) || 0,
+    description,
+  });
+
   const handleImproveWithAI = () => {
-    setIsImprovingCaption(true);
-    setTimeout(() => {
-      setIsImprovingCaption(false);
-      setDescription(
-        `${title} - Diolah istimewa dengan bahan alami khas kuliner lokal. Tekstur lezat, aroma wangi, dan dikemas secara higienis untuk menjaga mutu terbaik!`
-      );
-    }, 1000);
+    generatePreview(getCaptionInput());
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -80,6 +98,7 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
       price: parseInt(price, 10) || 0,
       imageUrl: studioImage || rawImage,
       caption: description,
+      hashtags,
     });
     router.push('/');
   };
@@ -207,12 +226,23 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
             <button
               type="button"
               onClick={handleImproveWithAI}
-              disabled={isImprovingCaption}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 hover:border-[#0d6e42] text-gray-800 rounded-xl text-xs font-bold transition-all hover:bg-gray-50 shadow-2xs mt-1"
+              disabled={isImprovingCaption || !description.trim()}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 hover:border-[#0d6e42] text-gray-800 rounded-xl text-xs font-bold transition-all hover:bg-gray-50 shadow-2xs mt-1 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-gray-200 disabled:hover:bg-white"
             >
               <Wand2 className="w-4 h-4 text-[#0d6e42]" />
               {isImprovingCaption ? 'Menulis Copywriting AI...' : 'Improve dengan AI'}
             </button>
+
+            {aiPreview && (
+              <AICaptionPreview
+                preview={aiPreview}
+                isRegenerating={isImprovingCaption}
+                disableRegenerate={!description.trim()}
+                onApply={applyPreview}
+                onRegenerate={() => regeneratePreview(getCaptionInput())}
+                onCancel={cancelPreview}
+              />
+            )}
           </div>
         </div>
 
