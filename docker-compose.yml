@@ -1,0 +1,99 @@
+# Stack production UMKM-in: satu VM, satu perintah.
+#   cp .env.example .env   # lalu isi nilainya
+#   docker compose up -d --build
+# Panduan lengkap: deploy/README.md
+
+name: umkmin
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-umkmin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib diisi di .env}
+      POSTGRES_DB: ${POSTGRES_DB:-umkmin_db}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 512m
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      APP_PORT: "8080"
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: ${POSTGRES_USER:-umkmin}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_NAME: ${POSTGRES_DB:-umkmin_db}
+      DB_SSLMODE: disable
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET wajib diisi di .env}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      CORS_ALLOWED_ORIGINS: https://${DOMAIN:?DOMAIN wajib diisi di .env}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+      R2_PUBLIC_URL: ${R2_PUBLIC_URL:-}
+      PHOTO_ENHANCER_URL: http://photo-enhancer:8000
+    mem_limit: 256m
+
+  photo-enhancer:
+    build: ./ai/photo-enhancer
+    restart: unless-stopped
+    environment:
+      MODEL: ${ENHANCER_MODEL:-isnet-general-use}
+      OMP_NUM_THREADS: "2"
+      JOB_TTL_MINUTES: "60"
+    volumes:
+      - enhancer_models:/models
+      - enhancer_storage:/service/storage
+    # Tidak ada "ports": service AI hanya bisa diakses backend dari jaringan internal Docker.
+    # Model isnet-general-use memakai ~2 GB saat memproses; beri ruang agar tidak OOM.
+    mem_limit: 2560m
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: https://api.${DOMAIN}/api/v1
+    restart: unless-stopped
+    depends_on:
+      - backend
+    mem_limit: 512m
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - frontend
+      - backend
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL wajib diisi di .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    mem_limit: 128m
+
+volumes:
+  postgres_data:
+  enhancer_models:
+  enhancer_storage:
+  caddy_data:
+  caddy_config:

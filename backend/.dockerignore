@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+tmp
+*.exe
+api_test.http
+docker-compose.yml
+README.md

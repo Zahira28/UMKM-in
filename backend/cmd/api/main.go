@@ -35,6 +35,10 @@ func main() {
 	// Initialize database connection and auto-migration
 	db, err := database.Connect(cfg)
 	if err != nil {
+		// Di production, keluar agar container di-restart oleh Docker alih-alih berjalan tanpa route.
+		if cfg.AppEnv == "production" {
+			log.Fatalf("Failed to connect to database: %v", err)
+		}
 		log.Printf("Warning: Failed to connect to database: %v. Ensure PostgreSQL is running.\n", err)
 	} else {
 		if err := database.AutoMigrate(db); err != nil {
@@ -52,7 +56,7 @@ func main() {
 
 	app.Use(logger.New())
 	app.Use(cors.New(cors.Config{
-		AllowOrigins: "*",
+		AllowOrigins: cfg.CORSAllowedOrigins,
 		AllowHeaders: "Origin, Content-Type, Accept, Authorization",
 	}))
 

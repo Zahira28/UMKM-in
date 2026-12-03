@@ -18,6 +18,9 @@ type Config struct {
 	JWTSecret      string
 	GoogleClientID string
 
+	// Daftar origin yang diizinkan CORS, dipisah koma. "*" mengizinkan semua origin.
+	CORSAllowedOrigins string
+
 	R2AccountID       string
 	R2AccessKeyID     string
 	R2SecretAccessKey string
@@ -39,6 +42,8 @@ func LoadConfig() *Config {
 		DBSSLMode:      getEnv("DB_SSLMODE", "disable"),
 		JWTSecret:      getEnv("JWT_SECRET", "supersecretkey_change_in_production"),
 		GoogleClientID: getEnv("GOOGLE_CLIENT_ID", ""),
+
+		CORSAllowedOrigins: getEnv("CORS_ALLOWED_ORIGINS", "*"),
 
 		R2AccountID:       getEnv("R2_ACCOUNT_ID", ""),
 		R2AccessKeyID:     getEnv("R2_ACCESS_KEY_ID", ""),

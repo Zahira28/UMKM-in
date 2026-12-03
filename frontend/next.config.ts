@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Menghasilkan server mandiri di .next/standalone agar image Docker kecil dan hemat RAM.
+  output: "standalone",
 };
 
 export default nextConfig;

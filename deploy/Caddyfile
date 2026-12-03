@@ -1,0 +1,26 @@
+# Reverse proxy + HTTPS otomatis (Let's Encrypt) untuk UMKM-in.
+# DOMAIN dan ACME_EMAIL diambil dari .env melalui docker-compose.yml.
+
+{
+	email {$ACME_EMAIL}
+}
+
+# Frontend
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy frontend:3000
+}
+
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
+
+# Backend API (+ Swagger di /swagger)
+api.{$DOMAIN} {
+	encode zstd gzip
+	# Upload gambar maksimal 5 MB, beri ruang untuk overhead multipart.
+	request_body {
+		max_size 6MB
+	}
+	reverse_proxy backend:8080
+}
