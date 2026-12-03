@@ -9,9 +9,10 @@ import { toast } from 'sonner';
 import AICreativeStudioModal from '@/src/components/ai/AICreativeStudioModal';
 import AICaptionPreview from '@/src/components/ai/AICaptionPreview';
 import { useImproveCaptionPreview } from '@/src/hooks/useImproveCaptionPreview';
-import { FieldShell, FormError, TextAreaField, TextField, borderClass } from '@/src/components/shared/FormField';
+import { FieldShell, FormError, TextAreaField, TextField } from '@/src/components/shared/FormField';
 import { Button } from '@/src/components/shared/Button';
 import { NumberInput } from '@/src/components/shared/NumberInput';
+import { Select } from '@/src/components/shared/Select';
 import { useCategoriesQuery, useCreateProductMutation, useUpdateProductMutation, useUploadImageMutation } from '../api/useProducts';
 import { PRODUCT_UNITS, joinHashtags, productFormSchema, type Product, type ProductFormValues } from '../schemas/product.schema';
 
@@ -206,22 +207,18 @@ export function ProductForm({ product }: { product?: Product }) {
             name="categoryId"
             render={({ field }) => (
               <FieldShell id="categoryId" label="Kategori" error={errors.categoryId?.message}>
-                <select
+                <Select
                   id="categoryId"
-                  value={field.value ?? ''}
-                  onChange={(e) => field.onChange(e.target.value === '' ? null : Number(e.target.value))}
+                  ref={field.ref}
+                  value={field.value == null ? null : String(field.value)}
+                  onChange={(v) => field.onChange(Number(v))}
                   onBlur={field.onBlur}
+                  options={(categoriesQuery.data ?? []).map((c) => ({ value: String(c.id), label: c.name }))}
+                  placeholder={categoriesQuery.isPending ? 'Memuat kategori…' : 'Pilih kategori'}
                   disabled={categoriesQuery.isPending}
-                  aria-invalid={!!errors.categoryId}
-                  className={`h-11 w-full appearance-none rounded-xl border bg-white bg-[url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b6e66' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")] bg-[position:right_0.85rem_center] bg-no-repeat pr-10 pl-3.5 text-sm transition-colors focus:outline-none disabled:bg-canvas ${borderClass(errors.categoryId?.message)}`}
-                >
-                  <option value="">{categoriesQuery.isPending ? 'Memuat kategori…' : 'Pilih kategori'}</option>
-                  {categoriesQuery.data?.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+                  invalid={!!errors.categoryId}
+                  describedBy={errors.categoryId ? 'categoryId-error' : undefined}
+                />
                 {categoriesQuery.isError && (
                   <button type="button" onClick={() => categoriesQuery.refetch()} className="text-xs font-semibold underline underline-offset-2">
                     Kategori gagal dimuat, coba lagi
@@ -252,21 +249,25 @@ export function ProductForm({ product }: { product?: Product }) {
             )}
           />
 
-            <FieldShell id="unit" label="Satuan" error={errors.unit?.message}>
-              <select
-                id="unit"
-                aria-invalid={!!errors.unit}
-                className={`h-11 w-full appearance-none rounded-xl border bg-white bg-[url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b6e66' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")] bg-[position:right_0.85rem_center] bg-no-repeat pr-10 pl-3.5 text-sm transition-colors focus:outline-none disabled:bg-canvas ${borderClass(errors.unit?.message)}`}
-                {...form.register('unit')}
-              >
-                <option value="">Pilih satuan</option>
-                {PRODUCT_UNITS.map((u) => (
-                  <option key={u} value={u}>
-                    {u}
-                  </option>
-                ))}
-              </select>
-            </FieldShell>
+            <Controller
+              control={form.control}
+              name="unit"
+              render={({ field }) => (
+                <FieldShell id="unit" label="Satuan" error={errors.unit?.message}>
+                  <Select
+                    id="unit"
+                    ref={field.ref}
+                    value={field.value || null}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    options={PRODUCT_UNITS.map((u) => ({ value: u, label: u }))}
+                    placeholder="Pilih satuan"
+                    invalid={!!errors.unit}
+                    describedBy={errors.unit ? 'unit-error' : undefined}
+                  />
+                </FieldShell>
+              )}
+            />
           </div>
 
           <div className="space-y-2">

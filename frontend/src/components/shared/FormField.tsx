@@ -71,7 +71,7 @@ export const TextAreaField = forwardRef<HTMLTextAreaElement, TextAreaFieldProps>
         id={id}
         aria-invalid={!!error}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={`${INPUT} py-3 leading-relaxed ${borderClass(error)} ${className}`}
+        className={`${INPUT} min-h-28 max-h-80 resize-none py-3 leading-relaxed [field-sizing:content] ${borderClass(error)} ${className}`}
         {...props}
       />
     </FieldShell>
