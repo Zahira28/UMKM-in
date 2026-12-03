@@ -115,6 +115,17 @@ definitions:
       username:
         type: string
     type: object
+  service.UploadResponse:
+    properties:
+      content_type:
+        type: string
+      file_size:
+        type: integer
+      filename:
+        type: string
+      url:
+        type: string
+    type: object
   service.VerifyOTPRequest:
     properties:
       email:
@@ -707,6 +718,47 @@ paths:
       summary: Toggle suka / reaction pada produk
       tags:
       - Likes
+  /upload:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Mengunggah foto profil atau produk ke object storage (Cloudflare
+        R2). Format JPG, PNG, atau WEBP, maksimal 5 MB.
+      parameters:
+      - description: Berkas gambar (jpg, jpeg, png, webp; maks 5 MB)
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/service.UploadResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Upload berkas gambar
+      tags:
+      - Upload
 securityDefinitions:
   BearerAuth:
     description: 'Masukkan token JWT dengan format: Bearer <token>'

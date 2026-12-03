@@ -10,6 +10,7 @@ import (
 	"backend/internal/handler"
 	"backend/internal/repository"
 	"backend/internal/service"
+	"backend/internal/storage"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
@@ -44,7 +45,10 @@ func main() {
 		}
 	}
 
-	app := fiber.New()
+	app := fiber.New(fiber.Config{
+		// Batas body sedikit di atas batas upload 5 MB agar overhead multipart tidak ditolak.
+		BodyLimit: 6 * 1024 * 1024,
+	})
 
 	app.Use(logger.New())
 	app.Use(cors.New(cors.Config{
@@ -94,7 +98,26 @@ func main() {
 		likeService := service.NewLikeService(likeRepo, productRepo)
 		likeHandler := handler.NewLikeHandler(likeService)
 
-		handler.SetupRoutes(app, authHandler, categoryHandler, productHandler, commentHandler, likeHandler, cfg.JWTSecret)
+		var objectStorage storage.Storage
+		r2Cfg := storage.R2Config{
+			AccountID:       cfg.R2AccountID,
+			AccessKeyID:     cfg.R2AccessKeyID,
+			SecretAccessKey: cfg.R2SecretAccessKey,
+			Bucket:          cfg.R2Bucket,
+			PublicURL:       cfg.R2PublicURL,
+		}
+		if r2Cfg.IsConfigured() {
+			objectStorage, err = storage.NewR2Storage(r2Cfg)
+			if err != nil {
+				log.Printf("Warning: Failed to initialize R2 storage: %v", err)
+			}
+		} else {
+			log.Println("Warning: R2 storage is not configured, /api/v1/upload will return 503")
+		}
+		uploadService := service.NewUploadService(objectStorage)
+		uploadHandler := handler.NewUploadHandler(uploadService)
+
+		handler.SetupRoutes(app, authHandler, categoryHandler, productHandler, commentHandler, likeHandler, uploadHandler, cfg.JWTSecret)
 	}
 
 	addr := fmt.Sprintf(":%s", cfg.AppPort)
