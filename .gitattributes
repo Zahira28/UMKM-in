@@ -1,0 +1,3 @@
+# Script & konfigurasi yang dijalankan di Linux wajib LF
+*.sh text eol=lf
+deploy/Caddyfile text eol=lf

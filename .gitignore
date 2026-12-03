@@ -1,0 +1,4 @@
+# Konfigurasi production berisi secret
+/.env
+/.env.*
+!/.env.example
