@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Search } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { Button } from '@/src/components/shared/Button';
 import { useCategoriesQuery } from '../api/useProducts';
 import { ProductGrid } from './ProductGrid';
@@ -64,8 +64,21 @@ export function DiscoverView() {
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Cari nama atau deskripsi produk"
-            className="h-12 w-full rounded-xl border border-line bg-white pr-4 pl-11 text-sm placeholder:text-muted/70 transition-colors focus:border-brand focus:outline-none"
+            className="h-12 w-full rounded-xl border border-line bg-white pr-12 pl-11 text-sm placeholder:text-muted/70 transition-colors focus:border-brand focus:ring-3 focus:ring-brand/10 focus:outline-none"
           />
+          {searchInput && (
+            <button
+              type="button"
+              aria-label="Hapus pencarian"
+              onClick={() => {
+                setSearchInput('');
+                document.getElementById('discover-search')?.focus();
+              }}
+              className="menu-enter absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-muted transition-[color,background-color,scale] hover:bg-canvas hover:text-ink active:scale-[0.94] pointer-coarse:size-10"
+            >
+              <X className="size-4" />
+            </button>
+          )}
         </div>
 
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden" aria-label="Filter kategori">

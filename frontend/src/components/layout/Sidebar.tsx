@@ -77,10 +77,16 @@ function UserFooter() {
             router.push('/');
           }}
           aria-label="Keluar"
-          title="Keluar"
-          className="grid size-9 place-items-center rounded-xl text-muted transition-colors hover:bg-red-50 hover:text-red-600 pointer-coarse:size-11"
+          className="group/logout relative grid size-9 place-items-center rounded-xl text-muted transition-colors hover:bg-red-50 hover:text-red-600 pointer-coarse:size-11"
         >
           <LogOut className="size-4" />
+          {/* Tooltip sendiri, pengganti title bawaan browser. */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 scale-95 rounded-lg bg-ink px-2 py-1 text-xs font-medium whitespace-nowrap text-white opacity-0 transition-[opacity,scale] duration-150 ease-[var(--ease-out)] group-hover/logout:scale-100 group-hover/logout:opacity-100 group-focus-visible/logout:scale-100 group-focus-visible/logout:opacity-100"
+          >
+            Keluar
+          </span>
         </button>
       </div>
     </div>
