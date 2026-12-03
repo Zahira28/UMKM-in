@@ -78,6 +78,31 @@ definitions:
       password:
         type: string
     type: object
+  service.PublicProfileResponse:
+    properties:
+      avatar_url:
+        type: string
+      bio:
+        type: string
+      city:
+        type: string
+      followers_count:
+        type: integer
+      following_count:
+        type: integer
+      full_name:
+        type: string
+      id:
+        type: string
+      is_following:
+        type: boolean
+      phone_number:
+        type: string
+      products_count:
+        type: integer
+      username:
+        type: string
+    type: object
   service.RegisterRequest:
     properties:
       email:
@@ -108,6 +133,13 @@ definitions:
         type: string
       theme:
         type: string
+    type: object
+  service.ToggleFollowResponse:
+    properties:
+      followers_count:
+        type: integer
+      is_following:
+        type: boolean
     type: object
   service.UpdateCommentRequest:
     properties:
@@ -163,6 +195,17 @@ definitions:
       filename:
         type: string
       url:
+        type: string
+    type: object
+  service.UserSummaryResponse:
+    properties:
+      avatar_url:
+        type: string
+      full_name:
+        type: string
+      id:
+        type: string
+      username:
         type: string
     type: object
   service.VerifyOTPRequest:
@@ -599,10 +642,24 @@ paths:
         in: query
         name: search
         type: string
-      - description: 'Urutan sorting: latest (default), cheapest, priciest'
+      - description: 'Urutan sorting: latest (default), cheapest, priciest, nearest
+          (wajib latitude & longitude)'
         in: query
         name: sort
         type: string
+      - description: Latitude lokasi pembeli (untuk sort nearest / radius_km)
+        in: query
+        name: latitude
+        type: number
+      - description: Longitude lokasi pembeli (untuk sort nearest / radius_km)
+        in: query
+        name: longitude
+        type: number
+      - description: Hanya tampilkan produk dari toko dalam radius ini (km); wajib
+          latitude & longitude
+        in: query
+        name: radius_km
+        type: number
       - description: UUID Penjual (filter produk milik seller tertentu)
         in: query
         name: user_id
@@ -944,6 +1001,148 @@ paths:
       summary: Upload berkas gambar
       tags:
       - Upload
+  /users/{username}:
+    get:
+      description: Mengambil profil toko beserta jumlah produk, followers, dan following.
+        Jika membawa token, is_following dievaluasi untuk pengguna yang login. Daftar
+        produk toko diambil lewat GET /products?user_id=<id>.
+      parameters:
+      - description: Username
+        in: path
+        name: username
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/service.PublicProfileResponse'
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+      summary: Lihat profil publik pengguna / toko
+      tags:
+      - Users
+  /users/{username}/follow:
+    post:
+      description: Mengikuti akun toko, atau berhenti mengikuti jika sudah mengikuti.
+      parameters:
+      - description: Username yang diikuti
+        in: path
+        name: username
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/service.ToggleFollowResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Follow / unfollow pengguna
+      tags:
+      - Users
+  /users/{username}/followers:
+    get:
+      parameters:
+      - description: Username
+        in: path
+        name: username
+        required: true
+        type: string
+      - description: 'Nomor halaman (default: 1)'
+        in: query
+        name: page
+        type: integer
+      - description: 'Jumlah item per halaman (default: 20, max: 100)'
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.APIResponseWithMeta'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/service.UserSummaryResponse'
+                  type: array
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+      summary: Daftar followers pengguna
+      tags:
+      - Users
+  /users/{username}/following:
+    get:
+      parameters:
+      - description: Username
+        in: path
+        name: username
+        required: true
+        type: string
+      - description: 'Nomor halaman (default: 1)'
+        in: query
+        name: page
+        type: integer
+      - description: 'Jumlah item per halaman (default: 20, max: 100)'
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.APIResponseWithMeta'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/service.UserSummaryResponse'
+                  type: array
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+      summary: Daftar pengguna yang diikuti
+      tags:
+      - Users
 securityDefinitions:
   BearerAuth:
     description: 'Masukkan token JWT dengan format: Bearer <token>'

@@ -143,7 +143,11 @@ func main() {
 		aiService := service.NewAIService(userRepo, captionGenerator, photoEnhancer, objectStorage)
 		aiHandler := handler.NewAIHandler(aiService)
 
-		handler.SetupRoutes(app, authHandler, categoryHandler, productHandler, commentHandler, likeHandler, uploadHandler, whatsAppHandler, aiHandler, cfg.JWTSecret)
+		followRepo := repository.NewFollowRepository(db)
+		userService := service.NewUserService(userRepo, followRepo, productRepo)
+		userHandler := handler.NewUserHandler(userService)
+
+		handler.SetupRoutes(app, authHandler, categoryHandler, productHandler, commentHandler, likeHandler, uploadHandler, whatsAppHandler, aiHandler, userHandler, cfg.JWTSecret)
 	}
 
 	addr := fmt.Sprintf(":%s", cfg.AppPort)

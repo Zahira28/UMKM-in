@@ -200,3 +200,20 @@ Content-Type: image/png
 
 < ./produk.png
 --UMKMinBoundary--
+
+### 25. Feed Produk Terdekat (Hyperlocal) - lokasi pembeli di Bandung, radius 25 km
+GET {{baseUrl}}/products?sort=nearest&latitude=-6.9175&longitude=107.6191&radius_km=25
+
+### 26. Profil Publik Toko (Optional Auth: is_following dievaluasi jika membawa token)
+GET {{baseUrl}}/users/dapur_ayu
+Authorization: Bearer {{authToken}}
+
+### 27. Follow / Unfollow Toko (Protected)
+POST {{baseUrl}}/users/dapur_ayu/follow
+Authorization: Bearer {{authToken}}
+
+### 28. Daftar Followers Toko
+GET {{baseUrl}}/users/dapur_ayu/followers?page=1&limit=20
+
+### 29. Daftar Following Pengguna
+GET {{baseUrl}}/users/dapur_ayu/following?page=1&limit=20

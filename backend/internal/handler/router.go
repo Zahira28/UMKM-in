@@ -16,6 +16,7 @@ func SetupRoutes(
 	uploadHandler *UploadHandler,
 	whatsAppHandler *WhatsAppHandler,
 	aiHandler *AIHandler,
+	userHandler *UserHandler,
 	jwtSecret string,
 ) {
 	api := app.Group("/api/v1")
@@ -68,6 +69,13 @@ func SetupRoutes(
 
 	// Media upload (Protected)
 	api.Post("/upload", middleware.Protected(jwtSecret), uploadHandler.UploadImage)
+
+	// Public user profile & follow
+	users := api.Group("/users")
+	users.Get("/:username", middleware.OptionalAuth(jwtSecret), userHandler.GetPublicProfile)
+	users.Get("/:username/followers", userHandler.GetFollowers)
+	users.Get("/:username/following", userHandler.GetFollowing)
+	users.Post("/:username/follow", middleware.Protected(jwtSecret), userHandler.ToggleFollow)
 
 	// AI Creative Studio (Protected, memakai kredit AI)
 	aiProtected := api.Group("/ai", middleware.Protected(jwtSecret))

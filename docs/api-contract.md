@@ -388,8 +388,11 @@ Jika tidak ada rincian per field, nilai `errors` dapat berupa `null`.
   * `category` (string, opsional): Slug kategori (misal `makanan`).
   * `search` (string, opsional): Kata kunci pencarian judul atau deskripsi produk.
   * `sort` (string, opsional): `latest` (default), `cheapest`, `priciest`, `nearest`.
-  * `latitude` (float, opsional): Titik latitude pengguna untuk sorting jarak terdekat.
-  * `longitude` (float, opsional): Titik longitude pengguna.
+  * `latitude` (float, opsional): Titik latitude pengguna. Wajib untuk `sort=nearest` dan `radius_km`.
+  * `longitude` (float, opsional): Titik longitude pengguna. Wajib untuk `sort=nearest` dan `radius_km`.
+  * `radius_km` (float, opsional): Hanya tampilkan produk dari toko dalam radius ini (km).
+  * `user_id` (uuid, opsional): Hanya produk milik penjual tertentu (dipakai halaman profil toko).
+  * Lokasi toko diambil dari `latitude`/`longitude` profil penjual (`PUT /api/v1/auth/me`). Pada `sort=nearest`, toko yang belum mengisi lokasi ditampilkan paling akhir.
   * `page` (int, default: 1)
   * `limit` (int, default: 10)
 * **Response (200 OK):**
@@ -411,6 +414,7 @@ Jika tidak ada rincian per field, nilai `errors` dapat berupa `null`.
         "likes_count": 24,
         "comments_count": 5,
         "is_liked": false,
+        "distance_km": 2.4,
         "category": {
           "id": 1,
           "name": "Makanan",
@@ -434,6 +438,7 @@ Jika tidak ada rincian per field, nilai `errors` dapat berupa `null`.
     }
   }
   ```
+  * `distance_km` hanya muncul jika request membawa `latitude` dan `longitude`, dan bernilai `null` bila toko belum mengisi lokasi.
 
 ### 3.3 Detail Produk
 * **Method:** `GET`
