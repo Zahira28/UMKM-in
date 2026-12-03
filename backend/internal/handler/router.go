@@ -13,6 +13,7 @@ func SetupRoutes(
 	productHandler *ProductHandler,
 	commentHandler *CommentHandler,
 	likeHandler *LikeHandler,
+	uploadHandler *UploadHandler,
 	jwtSecret string,
 ) {
 	api := app.Group("/api/v1")
@@ -59,4 +60,7 @@ func SetupRoutes(
 	commentsProtected := api.Group("/comments", middleware.Protected(jwtSecret))
 	commentsProtected.Put("/:id", commentHandler.UpdateComment)
 	commentsProtected.Delete("/:id", commentHandler.DeleteComment)
+
+	// Media upload (Protected)
+	api.Post("/upload", middleware.Protected(jwtSecret), uploadHandler.UploadImage)
 }

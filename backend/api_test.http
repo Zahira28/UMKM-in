@@ -155,3 +155,16 @@ Authorization: Bearer {{authToken}}
 ### 20. Toggle Suka / Like Produk (Protected)
 POST {{baseUrl}}/products/{{productId}}/like
 Authorization: Bearer {{authToken}}
+
+### 21. Upload Gambar ke R2 (Protected, multipart/form-data, maks 5 MB, JPG/PNG/WEBP)
+# Ganti path berkas di bawah dengan gambar lokal Anda.
+POST {{baseUrl}}/upload
+Authorization: Bearer {{authToken}}
+Content-Type: multipart/form-data; boundary=UMKMinBoundary
+
+--UMKMinBoundary
+Content-Disposition: form-data; name="file"; filename="produk.png"
+Content-Type: image/png
+
+< ./produk.png
+--UMKMinBoundary--
